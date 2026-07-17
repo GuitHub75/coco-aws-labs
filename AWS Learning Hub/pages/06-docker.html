@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>06. Docker · AWS Learning Hub</title>
+  <meta name="description" content="Docker para desarrolladores serverless: contenedores, imágenes, Dockerfile, registries y cómo SAM usa Docker para simular Lambda localmente." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:docker">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 06</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">06 · Docker</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">06</span>
+            <span>· ⏱ 30 min · 🎯 Intermedio</span>
+          </div>
+          <h1>Docker</h1>
+          <p class="module-header__lead">
+            Docker es la tecnología de contenedores que hoy sustenta buena parte del ecosistema cloud.
+            No hace falta ser experto en Docker para hacer serverless, pero sí conocer lo mínimo
+            indispensable: qué es un contenedor, cómo se construye una imagen y por qué SAM lo
+            necesita para simular Lambda en tu máquina.
+          </p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">Contenedores</span>
+            <span class="tag tag--blue">DevOps</span>
+            <span class="tag">Infraestructura</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p>
+          Un <strong>contenedor</strong> es un proceso aislado que corre sobre el kernel del sistema
+          operativo host, empaquetado junto con todas sus dependencias (librerías, binarios, variables
+          de entorno, configuración). No lleva un sistema operativo completo adentro: comparte el
+          kernel del host y usa mecanismos del propio kernel (namespaces, cgroups) para aislarse.
+          Eso lo hace mucho más liviano y rápido de arrancar que una máquina virtual tradicional.
+        </p>
+
+        <h3>Contenedores vs Máquinas virtuales</h3>
+        <p>
+          Una <em>máquina virtual</em> emula hardware completo mediante un hypervisor (VMware, KVM,
+          Hyper-V). Cada VM lleva su propio kernel y su propio sistema operativo, lo que implica GBs
+          de tamaño y decenas de segundos para bootear. Un <em>contenedor</em>, en cambio, se
+          construye sobre el kernel del host: arranca en milisegundos, pesa MBs y consume una
+          fracción de la RAM. La contrapartida es que todos los contenedores en un host comparten
+          el mismo kernel, por lo que no podés correr Windows containers sobre un kernel Linux
+          (ni al revés, salvo con máquinas virtuales por debajo).
+        </p>
+
+        <h3>Imágenes vs contenedores</h3>
+        <p>
+          Una <strong>imagen</strong> es una plantilla inmutable de solo lectura: un snapshot con el
+          sistema de archivos y la configuración necesaria para arrancar un proceso. Un
+          <strong>contenedor</strong> es una instancia en ejecución de esa imagen. Podés lanzar cien
+          contenedores idénticos desde la misma imagen. Cada contenedor agrega encima una capa
+          escribible (copy-on-write), y cuando el contenedor termina, esa capa se descarta a menos
+          que uses volúmenes para persistir datos.
+        </p>
+
+        <h3>Dockerfile y capas</h3>
+        <p>
+          El <code>Dockerfile</code> es la receta que describe cómo construir una imagen paso a paso.
+          Cada instrucción (<code>FROM</code>, <code>COPY</code>, <code>RUN</code>, <code>CMD</code>,
+          etc.) genera una <em>capa</em> nueva. Las capas son cacheables e inmutables: si cambiás
+          una capa, se invalidan todas las siguientes. Por eso el orden de las instrucciones importa
+          tanto para la performance de build: primero lo que menos cambia (copiar
+          <code>package.json</code> e instalar dependencias), después lo que cambia mucho (tu código
+          fuente).
+        </p>
+
+        <h3>Registries: Docker Hub y ECR</h3>
+        <p>
+          Un <strong>registry</strong> es un servidor que aloja imágenes. El más conocido es
+          <em>Docker Hub</em>, público y con imágenes oficiales de Node, Python, Postgres, etc.
+          En AWS existe <strong>Amazon ECR</strong> (Elastic Container Registry), tanto público
+          (<code>public.ecr.aws</code>) como privado por cuenta. Cuando SAM levanta un contenedor
+          para simular Lambda, tira de imágenes de <code>public.ecr.aws/sam/build-nodejs20.x</code>
+          o similar, mantenidas por el equipo de AWS.
+        </p>
+
+        <h3>Volúmenes y redes</h3>
+        <p>
+          Los <strong>volúmenes</strong> permiten persistir datos fuera del ciclo de vida del
+          contenedor (bases de datos locales, cachés). Las <strong>redes</strong> Docker permiten
+          que varios contenedores se hablen entre sí por nombre en una red privada, sin exponer
+          puertos al host. Es la base de <code>docker-compose</code>, la herramienta que orquesta
+          varios contenedores relacionados desde un único archivo YAML (típico para levantar
+          <em>app + db + redis</em> en tu máquina para desarrollo).
+        </p>
+
+        <h3>Por qué SAM necesita Docker</h3>
+        <p>
+          SAM CLI usa Docker para levantar contenedores que replican el runtime de Lambda en tu
+          máquina. Cuando corrés <code>sam local invoke</code> o <code>sam local start-api</code>,
+          SAM baja la imagen correspondiente al runtime (por ejemplo Node.js 20) y ejecuta tu código
+          dentro, exponiendo la misma interfaz que Lambda expone en producción. Es una
+          aproximación (no idéntica al 100%, no simula IAM ni la red de tu VPC), pero es suficiente
+          para iterar rápido sin desplegar a AWS en cada cambio.
+        </p>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy">
+          <span class="analogy__label">Analogía cotidiana</span>
+          <p>
+            Pensá en los <strong>contenedores marítimos estándar</strong> que ves en el puerto:
+            todos miden lo mismo (20 o 40 pies), se apilan en cualquier barco, cualquier grúa los
+            levanta, cualquier camión los transporta. Adentro puede ir ropa, autos o electrónica —
+            el contenedor no se entera. Un <em>contenedor Docker</em> es lo mismo: un formato
+            estándar que corre igual en tu laptop, en un servidor bare-metal o en Lambda, sin que
+            el "barco" (host) tenga que saber qué lleva adentro. La imagen es el modelo de contenedor
+            certificado; los contenedores son las unidades que efectivamente circulan cargadas.
+          </p>
+        </div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+flowchart LR
+  DF[Dockerfile] -->|docker build| IMG[Imagen]
+  IMG -->|docker run| C1[Contenedor 1]
+  IMG -->|docker run| C2[Contenedor 2]
+  IMG -->|docker push| REG[(Registry<br/>Docker Hub / ECR)]
+  REG -->|docker pull| HOST2[Otro host]
+
+  subgraph VM[Máquina Virtual]
+    HYP[Hypervisor] --> OS1[OS Guest]
+    OS1 --> APP1[App]
+  end
+
+  subgraph DOC[Contenedores Docker]
+    KER[Kernel del host] --> RUN[Runtime Docker]
+    RUN --> AP1[App A]
+    RUN --> AP2[App B]
+  end
+
+  classDef ok fill:#146eb4,color:#fff,stroke:#0f5c99;
+  classDef warn fill:#ff9900,color:#232f3e,stroke:#ec7211;
+  class IMG,C1,C2 ok;
+  class REG warn;
+          </div>
+          <div class="diagram__caption">Fig. 1 — Ciclo Dockerfile → imagen → contenedores, y comparación con VMs.</div>
+        </div>
+        <p>
+          Arriba, el flujo típico: escribís un <code>Dockerfile</code>, corrés
+          <code>docker build</code> y obtenés una imagen; con <code>docker run</code> lanzás
+          contenedores desde esa imagen. Podés subirla a un registry con <code>push</code> para que
+          otros hosts la bajen con <code>pull</code>. Abajo, la diferencia clave: la VM lleva un OS
+          completo encima del hypervisor; los contenedores comparten el kernel del host mediante el
+          runtime Docker.
+        </p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+
+        <p>Un <code>Dockerfile</code> mínimo para una app Node.js:</p>
+<pre><code class="language-dockerfile"># Imagen base oficial, versión LTS liviana
+FROM node:20-alpine
+
+# Directorio de trabajo dentro del contenedor
+WORKDIR /app
+
+# Primero solo los manifests → cachea la capa de deps
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+# Después el código (la capa que más cambia)
+COPY . .
+
+# Usuario no-root por seguridad
+USER node
+
+EXPOSE 3000
+CMD ["node", "server.js"]
+</code></pre>
+
+        <p>Un <code>.dockerignore</code> básico (evita meter basura en la imagen):</p>
+<pre><code class="language-bash">node_modules
+npm-debug.log
+.git
+.env
+.env.local
+coverage
+.vscode
+.DS_Store
+*.md
+</code></pre>
+
+        <p>Comandos habituales:</p>
+<pre><code class="language-bash"># Construir la imagen y etiquetarla
+docker build -t mi-app:1.0 .
+
+# Correr un contenedor mapeando puerto 3000 del host al 3000 del contenedor
+docker run --rm -p 3000:3000 --name mi-app mi-app:1.0
+
+# Ver contenedores corriendo
+docker ps
+
+# Bajar la imagen que SAM usa por debajo para Node 20
+docker pull public.ecr.aws/sam/build-nodejs20.x
+</code></pre>
+
+        <p>Cómo <code>sam local invoke</code> usa Docker por detrás (no lo escribís vos, pero conviene entenderlo):</p>
+<pre><code class="language-bash"># Al correr esto...
+sam local invoke HelloWorldFunction --event events/event.json
+
+# ...SAM ejecuta internamente algo equivalente a:
+docker run --rm \
+  -v "$PWD/.aws-sam/build/HelloWorldFunction:/var/task:ro" \
+  -e AWS_LAMBDA_FUNCTION_NAME=HelloWorldFunction \
+  public.ecr.aws/lambda/nodejs:20 \
+  "app.lambdaHandler"
+</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>Reproducibilidad:</strong> "En mi máquina funciona" deja de ser excusa. Todos corren el mismo contenedor.</li>
+          <li><strong>Entornos de desarrollo:</strong> levantar Postgres, Redis y tu app con un solo <code>docker compose up</code>.</li>
+          <li><strong>Microservicios:</strong> cada servicio en su contenedor, orquestados con ECS, EKS o Fargate.</li>
+          <li><strong>Lambda container images:</strong> Lambda permite desplegar contenedores de hasta 10 GB (vs 250 MB del ZIP), ideal para ML o dependencias pesadas.</li>
+          <li><strong>CI/CD:</strong> los pipelines corren tests dentro de contenedores para tener siempre el mismo entorno.</li>
+          <li><strong>Simular servicios AWS localmente:</strong> LocalStack, DynamoDB Local, MinIO — todos corren como contenedores.</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>Siempre un <code>.dockerignore</code>:</strong> evita copiar <code>node_modules</code>, <code>.git</code> o <code>.env</code> a la imagen.</li>
+          <li><strong>Multi-stage builds:</strong> una etapa para compilar, otra final solo con el artefacto. Imagen final chica.</li>
+          <li><strong>Imágenes base livianas:</strong> preferí <code>alpine</code> o <code>distroless</code> a las <code>full</code> cuando puedas.</li>
+          <li><strong>No corras como root:</strong> agregá <code>USER node</code> o similar. Reduce el blast radius.</li>
+          <li><strong>Tags versionados:</strong> <code>mi-app:1.4.2</code>, nunca <code>:latest</code> en producción.</li>
+          <li><strong>Escaneo de vulnerabilidades:</strong> <code>docker scan</code>, <code>trivy</code> o ECR Image Scanning en CI.</li>
+          <li><strong>Ordená las instrucciones por frecuencia de cambio</strong> para maximizar el uso de la caché.</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <ul>
+          <li>
+            <strong>Copiar <code>node_modules</code> a la imagen.</strong>
+            <em>Fix:</em> agregarlo a <code>.dockerignore</code> y correr <code>npm ci</code> dentro del build.
+          </li>
+          <li>
+            <strong>Imágenes de 2 GB para una app de 10 MB.</strong>
+            <em>Fix:</em> usar base <code>alpine</code>, multi-stage build, borrar caches de apt/npm en la misma capa.
+          </li>
+          <li>
+            <strong>Dejar secretos en la imagen (<code>ENV AWS_SECRET_ACCESS_KEY=...</code>).</strong>
+            <em>Fix:</em> pasar secretos por variables de entorno en runtime o usar Secrets Manager; nunca hardcodear.
+          </li>
+          <li>
+            <strong>Docker no está corriendo cuando llamás a SAM.</strong>
+            <em>Fix:</em> abrir Docker Desktop antes de <code>sam local invoke</code>. Verificar con <code>docker info</code>.
+          </li>
+          <li>
+            <strong>Correr como root sin necesidad.</strong>
+            <em>Fix:</em> declarar <code>USER</code> no privilegiado; ajustar permisos con <code>chown</code>.
+          </li>
+        </ul>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p>
+          <strong>Objetivo:</strong> instalar Docker, verificar que anda y comprobar que SAM lo
+          está usando por debajo. <strong>Prerequisitos:</strong> Windows/Mac/Linux con permisos de
+          administrador. <strong>Duración:</strong> ~15 minutos.
+        </p>
+        <ol class="steps">
+          <li>
+            <h4>Paso 1 — Instalar Docker Desktop</h4>
+            <p>Descargá Docker Desktop desde <a href="https://www.docker.com/products/docker-desktop/" target="_blank" rel="noopener">docker.com</a>. En Linux servidor podés usar <code>docker-ce</code>. Reiniciá la máquina si te lo pide.</p>
+<pre><code class="language-bash"># Verificá versión (después de instalar y arrancar Docker Desktop)
+docker --version
+docker info</code></pre>
+          </li>
+          <li>
+            <h4>Paso 2 — Correr el clásico hello-world</h4>
+            <p>Este comando baja una imagen de prueba y corre un contenedor que solo imprime un mensaje. Si ves el mensaje, Docker está OK.</p>
+<pre><code class="language-bash">docker run --rm hello-world</code></pre>
+          </li>
+          <li>
+            <h4>Paso 3 — Ver imágenes y contenedores</h4>
+            <p>Explorá el estado local. La imagen de <code>hello-world</code> debería aparecer en la lista.</p>
+<pre><code class="language-bash">docker images
+docker ps -a</code></pre>
+          </li>
+          <li>
+            <h4>Paso 4 — Bajar la imagen que usa SAM</h4>
+            <p>Este es el runtime de Lambda que SAM levanta al invocar localmente. Bajarla ahora acelera la primera invocación.</p>
+<pre><code class="language-bash">docker pull public.ecr.aws/lambda/nodejs:20</code></pre>
+          </li>
+          <li>
+            <h4>Paso 5 — Correr un contenedor Node de prueba</h4>
+            <p>Levantá una imagen oficial de Node y ejecutá un one-liner. Sirve para chequear que el runtime funciona.</p>
+<pre><code class="language-bash">docker run --rm node:20-alpine node -e "console.log('hola desde el contenedor')"</code></pre>
+          </li>
+          <li>
+            <h4>Paso 6 — (Opcional) Preparar el terreno para SAM</h4>
+            <p>Si ya tenés SAM instalado, podés adelantar la próxima clase. Este comando levantará un contenedor automáticamente.</p>
+<pre><code class="language-bash">sam --version
+# En el próximo módulo lo usás con:
+# sam local invoke HelloWorldFunction</code></pre>
+          </li>
+          <li>
+            <h4>Paso 7 — Limpiar</h4>
+            <p>Borrá imágenes que no vayas a usar para no llenar el disco.</p>
+<pre><code class="language-bash">docker image prune
+docker container prune</code></pre>
+          </li>
+        </ol>
+        <div class="callout callout--success">
+          <div class="callout__title">✅ Resultado esperado</div>
+          <p>
+            <code>docker info</code> imprime datos del daemon sin errores, <code>hello-world</code>
+            imprime su mensaje, y la imagen <code>public.ecr.aws/lambda/nodejs:20</code> aparece en
+            <code>docker images</code>. Estás listo para que SAM la use en el próximo módulo.
+          </p>
+        </div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="2">
+          <p class="quiz__question">¿Por qué SAM CLI necesita Docker instalado para funcionar?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Porque Lambda en AWS corre sobre Docker por debajo.</button></li>
+            <li><button class="quiz__option">Porque SAM está escrito en Docker.</button></li>
+            <li><button class="quiz__option">Para levantar contenedores que replican el runtime Lambda y simularlo localmente.</button></li>
+            <li><button class="quiz__option">Porque el deploy a AWS se hace via <code>docker push</code>.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. SAM usa Docker para bajar la imagen del runtime (nodejs, python, etc.) y ejecutar tu handler adentro." data-feedback-wrong="No exactamente. SAM usa Docker localmente para simular el runtime de Lambda con la imagen public.ecr.aws/lambda/nodejs:20 o similar."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>Contenedor ≠ VM: contenedores comparten el kernel del host, son livianos y arrancan en ms.</li>
+            <li>Imagen es la plantilla inmutable; contenedor es la instancia en ejecución.</li>
+            <li>El Dockerfile se estructura en capas cacheables: ordená de menos a más frecuente el cambio.</li>
+            <li>SAM CLI usa Docker para levantar el runtime Lambda localmente y así iterar rápido.</li>
+            <li>Buenas prácticas: <code>.dockerignore</code>, multi-stage, imágenes chicas, no root, tags versionados.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="05-lambda.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">AWS Lambda</span>
+          </a>
+          <a href="07-sam.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">AWS SAM</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

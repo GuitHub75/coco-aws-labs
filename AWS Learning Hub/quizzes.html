@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quizzes · AWS Learning Hub</title>
+  <meta name="description" content="Preguntas de todos los módulos para consolidar tu conocimiento de AWS." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="css/main.css" />
+  <script>
+    (function () {
+      var stored = localStorage.getItem('awslh:theme');
+      var theme = stored || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+</head>
+<body data-page="quizzes">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Quizzes</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="index.html">Inicio</a><span class="sep"></span>
+          <span aria-current="page">Quizzes</span>
+        </nav>
+
+        <h1>🎯 Quizzes</h1>
+        <p class="hero__lead" style="color: var(--text-secondary);">
+          Una pregunta representativa de cada módulo. Respondé, mirá la explicación, y volvé al módulo si algo no te cerró.
+          No hay puntaje: la idea es que aprendas del error.
+        </p>
+
+        <h2 id="q01">Módulo 01 — Cloud Computing</h2>
+        <div class="quiz" data-correct="2">
+          <p class="quiz__question">¿Cuál es la diferencia clave entre IaaS y PaaS?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">PaaS es más caro que IaaS.</button></li>
+            <li><button class="quiz__option">IaaS no tiene virtualización; PaaS sí.</button></li>
+            <li><button class="quiz__option">En IaaS gestionás el sistema operativo; en PaaS AWS lo gestiona por vos.</button></li>
+            <li><button class="quiz__option">PaaS solo funciona con lenguajes compilados.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. IaaS te da VMs (vos gestionás SO y arriba); PaaS te da runtime listo (solo subís código)." data-feedback-wrong="Repasá el modelo de capas: IaaS = VMs, PaaS = runtime gestionado, SaaS = app terminada."></div>
+        </div>
+
+        <h2 id="q02">Módulo 02 — AWS</h2>
+        <div class="quiz" data-correct="1">
+          <p class="quiz__question">¿Qué es una Availability Zone (AZ)?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Un servicio AWS que replica tus datos entre regiones.</button></li>
+            <li><button class="quiz__option">Un data center (o cluster) físicamente aislado dentro de una Región.</button></li>
+            <li><button class="quiz__option">La zona horaria donde tu cuenta está registrada.</button></li>
+            <li><button class="quiz__option">Un grupo de servicios gratuitos.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Cada Región tiene 3+ AZs físicamente separadas para tolerar fallos." data-feedback-wrong="Una AZ es un data center aislado. Las regiones agrupan varias AZs."></div>
+        </div>
+
+        <h2 id="q03">Módulo 03 — Serverless</h2>
+        <div class="quiz" data-correct="2">
+          <p class="quiz__question">¿Cuál de estas afirmaciones sobre "serverless" es correcta?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">No existen servidores; el código corre en el navegador.</button></li>
+            <li><button class="quiz__option">Vos gestionás los servidores pero AWS te da un panel más lindo.</button></li>
+            <li><button class="quiz__option">AWS gestiona los servidores; vos solo pagás por invocación / tiempo de ejecución.</button></li>
+            <li><button class="quiz__option">Serverless siempre es más barato que EC2, sin excepciones.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. 'Sin servidor' desde tu perspectiva: los servidores existen pero AWS los gestiona." data-feedback-wrong="Los servidores existen; simplemente no los administrás vos. Pagás por uso."></div>
+        </div>
+
+        <h2 id="q04">Módulo 04 — Sync vs Async</h2>
+        <div class="quiz" data-correct="0">
+          <p class="quiz__question">¿Cuándo conviene comunicación asincrónica?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Cuando el emisor no necesita respuesta inmediata y queremos resiliencia frente a picos.</button></li>
+            <li><button class="quiz__option">Cuando la operación es pequeña y rápida (&lt; 100ms).</button></li>
+            <li><button class="quiz__option">Cuando el usuario espera una respuesta HTTP inmediata.</button></li>
+            <li><button class="quiz__option">Cuando queremos que todos los servicios estén acoplados fuertemente.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Async ⇒ desacoplamiento, reintentos, absorber picos." data-feedback-wrong="Async es para desacoplar y absorber picos. Sync es para respuesta inmediata."></div>
+        </div>
+
+        <h2 id="q05">Módulo 05 — AWS Lambda</h2>
+        <div class="quiz" data-correct="1">
+          <p class="quiz__question">¿Qué recibe el <code>event</code> del handler cuando la Lambda es invocada por API Gateway (HTTP API)?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Un string con el body plano del request.</button></li>
+            <li><button class="quiz__option">Un objeto JSON con headers, path, method, queryString, body y contexto de la request.</button></li>
+            <li><button class="quiz__option">Nada; el handler no recibe parámetros.</button></li>
+            <li><button class="quiz__option">Un socket TCP directo.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. El event es un JSON con toda la info HTTP y metadata." data-feedback-wrong="API Gateway te pasa un JSON estructurado (formato v2 para HTTP API)."></div>
+        </div>
+
+        <h2 id="q06">Módulo 06 — Docker</h2>
+        <div class="quiz" data-correct="2">
+          <p class="quiz__question">¿Por qué SAM CLI necesita Docker localmente?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Porque AWS Lambda corre en Docker en producción.</button></li>
+            <li><button class="quiz__option">Porque Docker acelera <code>sam deploy</code>.</button></li>
+            <li><button class="quiz__option">Para simular localmente el entorno exacto donde correrá tu Lambda (mismo runtime, misma arquitectura).</button></li>
+            <li><button class="quiz__option">No lo necesita nunca.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. SAM levanta un contenedor idéntico al de Lambda para probar antes de desplegar." data-feedback-wrong="SAM usa Docker localmente para simular el entorno de Lambda: mismo SO, runtime y arquitectura."></div>
+        </div>
+
+        <h2 id="q07">Módulo 07 — AWS SAM</h2>
+        <div class="quiz" data-correct="0">
+          <p class="quiz__question">¿Qué hace <code>sam build</code>?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Instala dependencias y prepara los artefactos en <code>.aws-sam/build</code> listos para invocar o desplegar.</button></li>
+            <li><button class="quiz__option">Publica el proyecto a producción.</button></li>
+            <li><button class="quiz__option">Ejecuta los tests unitarios.</button></li>
+            <li><button class="quiz__option">Crea automáticamente el bucket de S3.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. build compila, instala deps y prepara el output para invoke/deploy." data-feedback-wrong="build no despliega; solo prepara los artefactos en .aws-sam/build."></div>
+        </div>
+
+        <h2 id="q08">Módulo 08 — CloudFormation</h2>
+        <div class="quiz" data-correct="1">
+          <p class="quiz__question">¿Para qué sirve un <em>Change Set</em>?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Para eliminar recursos huérfanos automáticamente.</button></li>
+            <li><button class="quiz__option">Para previsualizar qué cambios aplicará un deploy antes de ejecutarlo.</button></li>
+            <li><button class="quiz__option">Para copiar recursos entre regiones.</button></li>
+            <li><button class="quiz__option">Para revertir un stack a un estado anterior.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Change Sets son un dry-run: te muestran qué se crea, modifica o borra." data-feedback-wrong="Un Change Set es una vista previa (dry-run) del deploy."></div>
+        </div>
+
+        <h2 id="q09">Módulo 09 — template.yaml</h2>
+        <div class="quiz" data-correct="2">
+          <p class="quiz__question">¿Qué línea es obligatoria al inicio de un <code>template.yaml</code> de SAM?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option"><code>Version: "1.0"</code></button></li>
+            <li><button class="quiz__option"><code>Provider: aws-sam</code></button></li>
+            <li><button class="quiz__option"><code>Transform: AWS::Serverless-2016-10-31</code></button></li>
+            <li><button class="quiz__option"><code>Kind: SAMTemplate</code></button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Ese Transform le dice a CloudFormation que expanda las macros de SAM." data-feedback-wrong="La línea Transform: AWS::Serverless-2016-10-31 habilita la sintaxis SAM."></div>
+        </div>
+
+        <h2 id="q10">Módulo 10 — API Gateway</h2>
+        <div class="quiz" data-correct="0">
+          <p class="quiz__question">¿Cuándo conviene usar HTTP API en lugar de REST API?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Cuando querés algo simple y barato, sin features avanzados de REST API (WAF nativo, validación de request, etc.).</button></li>
+            <li><button class="quiz__option">Nunca; REST API siempre es mejor.</button></li>
+            <li><button class="quiz__option">Solo si vas a servir HTML estático.</button></li>
+            <li><button class="quiz__option">Solo con backends Java.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. HTTP API es la recomendación por defecto: 70% más barata y suficiente para el 90% de casos." data-feedback-wrong="HTTP API es más simple, ~70% más barata y suficiente para la mayoría. REST API queda para casos avanzados."></div>
+        </div>
+
+        <h2 id="q11">Módulo 11 — IAM</h2>
+        <div class="quiz" data-correct="1">
+          <p class="quiz__question">¿Cuál es la diferencia entre un IAM User y un IAM Role?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Los Users solo se usan para servicios; los Roles solo para personas.</button></li>
+            <li><button class="quiz__option">Un User tiene credenciales permanentes; un Role se asume temporalmente y entrega credenciales de corta duración.</button></li>
+            <li><button class="quiz__option">Los Roles no tienen políticas.</button></li>
+            <li><button class="quiz__option">Los Users son gratis y los Roles se pagan aparte.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Roles = credenciales temporales via STS. Users = credenciales fijas." data-feedback-wrong="User = credenciales permanentes. Role = identidad que se asume temporalmente."></div>
+        </div>
+
+        <h2 id="q12">Módulo 12 — CloudWatch</h2>
+        <div class="quiz" data-correct="2">
+          <p class="quiz__question">Cuando tu Lambda hace <code>console.log('X')</code>, ¿dónde termina el mensaje?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">En la consola del navegador del usuario.</button></li>
+            <li><button class="quiz__option">En un archivo <code>lambda.log</code> local.</button></li>
+            <li><button class="quiz__option">En un log stream dentro del log group <code>/aws/lambda/&lt;fn&gt;</code> de CloudWatch.</button></li>
+            <li><button class="quiz__option">En S3 automáticamente.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Todo stdout/stderr de Lambda va a CloudWatch Logs automáticamente." data-feedback-wrong="Lambda envía automáticamente stdout/stderr a CloudWatch Logs (log group /aws/lambda/&lt;fn&gt;)."></div>
+        </div>
+
+        <h2 id="q13">Módulo 13 — Git</h2>
+        <div class="quiz" data-correct="1">
+          <p class="quiz__question">¿Cuál es un ejemplo válido de Conventional Commit?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option"><code>Update code</code></button></li>
+            <li><button class="quiz__option"><code>feat(auth): add JWT validation to /users endpoint</code></button></li>
+            <li><button class="quiz__option"><code>fixed bug</code></button></li>
+            <li><button class="quiz__option"><code>WIP</code></button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Formato: type(scope): summary." data-feedback-wrong="El formato es type(scope): summary. Ej: feat(api): add pagination."></div>
+        </div>
+
+        <h2 id="q14">Módulo 14 — Deploy con SAM</h2>
+        <div class="quiz" data-correct="0">
+          <p class="quiz__question">¿Qué flag te lleva por un wizard interactivo la primera vez?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option"><code>sam deploy --guided</code></button></li>
+            <li><button class="quiz__option"><code>sam deploy --auto</code></button></li>
+            <li><button class="quiz__option"><code>sam deploy --wizard</code></button></li>
+            <li><button class="quiz__option"><code>sam deploy --interactive</code></button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. --guided hace las preguntas y guarda las respuestas en samconfig.toml." data-feedback-wrong="El comando es sam deploy --guided."></div>
+        </div>
+
+        <h2 id="q15">Módulo 15 — DynamoDB</h2>
+        <div class="quiz" data-correct="2">
+          <p class="quiz__question">¿Qué determina la Partition Key (PK) en DynamoDB?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">El nombre visible del ítem en la consola.</button></li>
+            <li><button class="quiz__option">Nada, es solo un campo más.</button></li>
+            <li><button class="quiz__option">La partición física donde vive el ítem; es la base del hash que reparte los datos.</button></li>
+            <li><button class="quiz__option">El orden en que llegan los ítems.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. DynamoDB hashea la PK para elegir partición. Diseñar bien la PK = escalar bien." data-feedback-wrong="La PK determina la partición. Diseñarla mal genera 'hot partitions'."></div>
+        </div>
+
+        <h2 id="q16">Módulo 16 — SQS</h2>
+        <div class="quiz" data-correct="1">
+          <p class="quiz__question">¿Qué es el <em>visibility timeout</em>?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Cuánto tarda un mensaje en aparecer en la cola.</button></li>
+            <li><button class="quiz__option">El tiempo durante el cual un mensaje leído queda oculto para otros consumidores.</button></li>
+            <li><button class="quiz__option">Cuánto tiempo permanece un mensaje en la DLQ.</button></li>
+            <li><button class="quiz__option">La expiración del mensaje.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Debe ser mayor al tiempo máximo de procesamiento para evitar duplicaciones." data-feedback-wrong="Visibility timeout = ventana en la que el mensaje leído está oculto. Si el consumer no lo borra a tiempo, vuelve a la cola."></div>
+        </div>
+
+        <h2 id="q17">Módulo 17 — SNS</h2>
+        <div class="quiz" data-correct="0">
+          <p class="quiz__question">¿Qué patrón implementás con SNS + múltiples suscriptores SQS?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Fan-out.</button></li>
+            <li><button class="quiz__option">Sharding.</button></li>
+            <li><button class="quiz__option">Circuit breaker.</button></li>
+            <li><button class="quiz__option">CQRS.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Un evento → SNS → N colas SQS con distintos consumidores." data-feedback-wrong="Fan-out: un evento publicado en SNS se distribuye a múltiples SQS."></div>
+        </div>
+
+        <h2 id="q18">Módulo 18 — Cognito</h2>
+        <div class="quiz" data-correct="2">
+          <p class="quiz__question">¿Qué es un User Pool?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Un grupo de instancias EC2.</button></li>
+            <li><button class="quiz__option">Un servicio para acortar URLs.</button></li>
+            <li><button class="quiz__option">Un directorio de usuarios gestionado por Cognito que autentica y emite JWTs.</button></li>
+            <li><button class="quiz__option">Un plan de tarifa premium.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. User Pool = directorio de usuarios con login, signup, MFA y emisión de JWTs." data-feedback-wrong="User Pool es el directorio de usuarios; Identity Pool es lo que da credenciales AWS."></div>
+        </div>
+
+        <h2 id="q19">Módulo 19 — EventBridge</h2>
+        <div class="quiz" data-correct="1">
+          <p class="quiz__question">¿Qué componente de EventBridge decide a dónde va cada evento?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">El propio productor del evento.</button></li>
+            <li><button class="quiz__option">Las Rules del bus, que hacen pattern matching sobre el JSON del evento.</button></li>
+            <li><button class="quiz__option">Un balanceador de carga.</button></li>
+            <li><button class="quiz__option">CloudFront.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Rules filtran por patrón y disparan uno o más Targets." data-feedback-wrong="Las Rules matchean patrones del evento y disparan targets (Lambda, SQS, Step Functions, etc.)."></div>
+        </div>
+
+        <h2 id="q20">Módulo 20 — Step Functions</h2>
+        <div class="quiz" data-correct="0">
+          <p class="quiz__question">¿Cuándo elegir un state machine <em>Express</em> en vez de <em>Standard</em>?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Cuando el workflow dura menos de 5 minutos y necesitás altísimo throughput / bajo costo.</button></li>
+            <li><button class="quiz__option">Cuando necesitás pausas de días.</button></li>
+            <li><button class="quiz__option">Cuando tenés menos de 3 pasos.</button></li>
+            <li><button class="quiz__option">Cuando querés integración con Cognito.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Express = workflows cortos, alto throughput, at-least-once. Standard = workflows largos, exactly-once." data-feedback-wrong="Express es para workflows &lt; 5 min de alto throughput; Standard para durables (hasta 1 año) y exactly-once."></div>
+        </div>
+
+        <div class="callout callout--success" style="margin-top: var(--sp-10);">
+          <div class="callout__title">🏆 ¡Bien hecho!</div>
+          <p>Si respondiste todo correctamente sin ayuda, tenés una base sólida.
+          Si algo no cerró, volvé al módulo correspondiente — la mayoría de los quizzes tienen link directo al concepto.</p>
+        </div>
+
+        <nav class="module-nav">
+          <a href="glossary.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">Glosario</span>
+          </a>
+          <a href="index.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">Volver al inicio</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/search-index.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/partials.js"></script>
+  <script src="js/sidebar.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>15. DynamoDB · AWS Learning Hub</title>
+  <meta name="description" content="DynamoDB en profundidad: NoSQL clave-valor, partition key, sort key, GSI/LSI, single-table design y patrones de acceso." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:dynamodb">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 15</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">15 · DynamoDB</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">15</span>
+            <span>· ⏱ 45 min · 🎯 Avanzado</span>
+          </div>
+          <h1>DynamoDB — NoSQL a escala planetaria</h1>
+          <p class="module-header__lead">DynamoDB es la base de datos NoSQL insignia de AWS: latencia de milisegundos, escala prácticamente ilimitada y pago por uso. Pero exige un cambio de mentalidad: en lugar de "modelo primero, queries después", pensás <em>access patterns</em> primero y la clave (PK/SK) resulta de ellos. Este módulo es el más denso del roadmap; el que lo entienda bien, gana un superpoder.</p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">Base de datos</span>
+            <span class="tag tag--blue">Avanzado</span>
+            <span class="tag">Crítico</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p><strong>Amazon DynamoDB</strong> es un servicio NoSQL totalmente administrado, sin servidor, con latencia consistente de milisegundos (single-digit ms) y escala virtualmente ilimitada. Lo utilizan Amazon.com, Netflix, Lyft, Airbnb y miles más para cargas de misión crítica. No hay instancias que administrar, no hay parches, no hay backups manuales: sos vos y la API.</p>
+
+        <p>DynamoDB combina dos modelos: <strong>clave-valor</strong> (el valor es un blob) y <strong>documento</strong> (el valor es un objeto anidado tipo JSON con hasta 32 niveles). Cada <em>tabla</em> almacena <em>items</em> (equivalente a filas), y cada item es un conjunto de <em>attributes</em> (equivalente a columnas). A diferencia de una base relacional, los items <em>no tienen esquema fijo</em>: dos items de la misma tabla pueden tener atributos completamente distintos.</p>
+
+        <p>Lo que sí es obligatorio es la <strong>Primary Key</strong>. Existen dos variantes: <em>simple</em> (solo Partition Key) o <em>composite</em> (Partition Key + Sort Key). La PK identifica unívocamente cada item y determina cómo DynamoDB reparte los datos internamente.</p>
+
+        <p>En cuanto a <strong>capacidad</strong>, tenés dos modos: <em>Provisioned</em> (declarás RCU/WCU por segundo y pagás por reserva; sirve si conocés la carga) y <em>On-Demand / PAY_PER_REQUEST</em> (pagás por request sin reservar; ideal para cargas impredecibles). En 2024 AWS bajó los precios de On-Demand ~50%, haciéndolo el default recomendado para la mayoría de aplicaciones nuevas.</p>
+
+        <h3 id="pk-sk">Partition Key y Sort Key</h3>
+        <p>La <strong>Partition Key (PK)</strong>, también llamada <em>hash key</em>, se pasa por una función hash cuya salida determina la <em>partición física</em> donde vive el item. Dos items con la misma PK viven en la misma partición; DynamoDB escala repartiendo particiones entre nodos. Si diseñás mal la PK y muchos items terminan en la misma partición, tenés una <strong>hot partition</strong>: latencia degradada, throttling, factura alta.</p>
+
+        <p>La <strong>Sort Key (SK)</strong>, o <em>range key</em>, es opcional pero potentísima. Cuando existe, dentro de una PK los items se ordenan por SK en el disco. Esto habilita queries eficientes como "todos los pedidos del usuario 123 ordenados por fecha" con un solo <code>Query</code>. Operadores soportados en SK: <code>=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>between</code>, <code>begins_with</code>.</p>
+
+        <p>Un patrón muy común es usar claves compuestas jerárquicas con separadores:</p>
+        <ul>
+          <li><code>PK = "USER#123"</code> · <code>SK = "PROFILE"</code> — el perfil del usuario 123.</li>
+          <li><code>PK = "USER#123"</code> · <code>SK = "ORDER#2026-01-15#o-abc"</code> — un pedido.</li>
+          <li><code>PK = "USER#123"</code> · <code>SK = "ORDER#2026-01-20#o-xyz"</code> — otro pedido.</li>
+        </ul>
+        <p>Con un <code>Query</code> sobre <code>PK = "USER#123" AND begins_with(SK, "ORDER#")</code> recuperás todos los pedidos de ese usuario ordenados por fecha, en una única operación de baja latencia.</p>
+
+        <h3 id="gsi-lsi">GSI y LSI</h3>
+        <p>Los índices te permiten consultar por atributos que <em>no</em> son la PK/SK principal.</p>
+        <p>Un <strong>Global Secondary Index (GSI)</strong> es esencialmente "otra tabla" mantenida automáticamente con una PK y SK distintas. Podés crear hasta 20 GSIs por tabla, y podés agregarlos en cualquier momento (incluso a tablas ya en producción). Cuestan storage y writes adicionales, pero habilitan patrones de acceso completamente nuevos. Ejemplo: tabla principal ordenada por <code>USER#id</code> y GSI ordenado por <code>EMAIL</code> para búsqueda por email.</p>
+
+        <p>Un <strong>Local Secondary Index (LSI)</strong> comparte la misma PK que la tabla base pero cambia el SK. Solo se puede crear <em>al momento de crear la tabla</em> (no se puede agregar después), tiene menos flexibilidad y muy raro se usa. En la práctica moderna: <strong>preferí GSIs</strong>.</p>
+
+        <p>Sobre los índices tenés dos operaciones fundamentales: <code>Query</code> (busca por PK y opcionalmente SK; súper eficiente) y <code>Scan</code> (recorre toda la tabla; caro y lento). La regla de oro: <strong>Query sí, Scan casi nunca</strong>. Un Scan sobre una tabla de millones de items te va a costar dinero y latencia; si te descubrís escribiendo uno, probablemente falta un GSI.</p>
+
+        <h3 id="single-table">Single-table design</h3>
+        <p>Filosofía introducida por Rick Houlihan (AWS): en lugar de una tabla por entidad (como en SQL: <code>users</code>, <code>orders</code>, <code>products</code>), <strong>una única tabla</strong> almacena todas las entidades diferenciadas por PK/SK compuestas. Las ventajas son concretas: menos conexiones, menos operaciones, menor latencia agregada, y —crítico— podés recuperar entidades relacionadas en una sola llamada.</p>
+
+        <p>Ejemplo de single-table para un e-commerce:</p>
+        <ul>
+          <li>Usuario: <code>PK = USER#123, SK = PROFILE</code></li>
+          <li>Pedido: <code>PK = USER#123, SK = ORDER#2026-01-15</code></li>
+          <li>Producto: <code>PK = PRODUCT#abc, SK = METADATA</code></li>
+          <li>Ítem de pedido: <code>PK = ORDER#o-xyz, SK = ITEM#p-abc</code></li>
+        </ul>
+        <p>El trade-off: single-table exige diseño previo cuidadoso, el ORM/mapping es más artesanal y los desarrolladores nuevos tardan más en entender el modelo. No es siempre el camino óptimo: para prototipos o modelos que van a evolucionar mucho, empezá con multi-table y refactorizá si aparecen problemas de escala.</p>
+
+        <h3>Features avanzados</h3>
+        <ul>
+          <li><strong>TTL (Time To Live):</strong> DynamoDB borra automáticamente items cuyo atributo <em>timestamp</em> sea menor a "ahora". Ideal para sesiones, caches, logs efímeros.</li>
+          <li><strong>Streams:</strong> cambios de items publicados como stream para consumo con Lambda. Habilita event-driven, réplicas, auditoría.</li>
+          <li><strong>Global Tables:</strong> replicación multi-región activo-activo. Latencia baja en múltiples continentes.</li>
+          <li><strong>Transactions:</strong> hasta 100 items en una operación transaccional (ACID).</li>
+          <li><strong>Condition Expressions:</strong> updates atómicos con condiciones (ej. "escribí solo si no existe"), la base de la idempotencia.</li>
+        </ul>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy">
+          <span class="analogy__label">Analogía cotidiana</span>
+          <p>DynamoDB es una <strong>guía telefónica gigante repartida en miles de tomos</strong>. La <em>Partition Key</em> es la ciudad: dos personas de la misma ciudad viven en el mismo tomo. La <em>Sort Key</em> es el apellido (dentro del tomo, las entradas están ordenadas alfabéticamente): podés buscar directamente "Pérez" o "todos los que empiezan con Pé" muy rápido. Un <em>GSI</em> es otra guía impresa con otro orden —por ejemplo, ordenada por número de teléfono— que se mantiene sincronizada automáticamente. Una <em>hot partition</em> es cuando por alguna razón todos los usuarios están en la misma ciudad: el tomo revienta y la gente que lo consulta forma cola. Un <em>Scan</em> es abrir tomo por tomo desde la primera página hasta encontrar lo que buscás: funciona, pero es lentísimo y absurdo si tenías el índice bien armado.</p>
+        </div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+flowchart TB
+    subgraph Tabla["Tabla: app-main (single-table)"]
+      direction TB
+      I1["PK=USER#123 | SK=PROFILE<br/>name=Ana, email=ana@x.com"]
+      I2["PK=USER#123 | SK=ORDER#2026-01-15<br/>total=42, status=paid"]
+      I3["PK=USER#123 | SK=ORDER#2026-01-20<br/>total=99, status=pending"]
+      I4["PK=PRODUCT#p-abc | SK=METADATA<br/>title=Café, stock=120"]
+      I5["PK=ORDER#o-xyz | SK=ITEM#p-abc<br/>qty=2, price=21"]
+    end
+
+    subgraph GSI1["GSI1: por email"]
+      G1["gsi1pk=EMAIL#ana@x.com<br/>→ USER#123"]
+    end
+
+    I1 -.->|proyecta email| G1
+
+    Q1["Query: PK=USER#123<br/>AND begins_with(SK, ORDER#)"]
+    Q1 --> I2
+    Q1 --> I3
+          </div>
+          <div class="diagram__caption">Fig. 1 — Una sola tabla almacena Users, Orders, Products y OrderItems; un GSI habilita búsqueda por email. Un Query recupera todos los pedidos del usuario en una sola llamada.</div>
+        </div>
+        <p>El diagrama ilustra el patrón single-table. La tabla base ordena todo por <code>PK</code> y —dentro de cada PK— por <code>SK</code>. Con un solo <code>Query</code> por <code>PK = "USER#123" AND begins_with(SK, "ORDER#")</code> traemos todos los pedidos de Ana ordenados por fecha. Como <code>USER#123</code> no permite buscar por email, definimos un GSI cuya PK es <code>EMAIL#…</code>, permitiendo el patrón "encontrame el usuario dado su email" en una sola operación.</p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+
+        <p>Tabla simple con SAM (útil para casos pequeños):</p>
+        <pre><code class="language-yaml">MyTable:
+  Type: AWS::Serverless::SimpleTable
+  Properties:
+    TableName: !Sub "${AWS::StackName}-users"
+    PrimaryKey:
+      Name: pk
+      Type: String
+</code></pre>
+
+        <p>Tabla completa con PK + SK y un GSI, ideal para single-table design:</p>
+        <pre><code class="language-yaml">MyTableAdv:
+  Type: AWS::DynamoDB::Table
+  Properties:
+    TableName: !Sub "${AWS::StackName}-main"
+    BillingMode: PAY_PER_REQUEST
+    AttributeDefinitions:
+      - { AttributeName: pk,     AttributeType: S }
+      - { AttributeName: sk,     AttributeType: S }
+      - { AttributeName: gsi1pk, AttributeType: S }
+      - { AttributeName: gsi1sk, AttributeType: S }
+    KeySchema:
+      - { AttributeName: pk, KeyType: HASH }
+      - { AttributeName: sk, KeyType: RANGE }
+    GlobalSecondaryIndexes:
+      - IndexName: GSI1
+        KeySchema:
+          - { AttributeName: gsi1pk, KeyType: HASH }
+          - { AttributeName: gsi1sk, KeyType: RANGE }
+        Projection: { ProjectionType: ALL }
+    PointInTimeRecoverySpecification:
+      PointInTimeRecoveryEnabled: true
+    SSESpecification:
+      SSEEnabled: true
+    StreamSpecification:
+      StreamViewType: NEW_AND_OLD_IMAGES
+</code></pre>
+
+        <p>CRUD básico desde Node.js con el AWS SDK v3 y el Document Client:</p>
+        <pre><code class="language-javascript">import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import {
+  DynamoDBDocumentClient,
+  PutCommand,
+  GetCommand,
+  QueryCommand,
+  UpdateCommand,
+} from "@aws-sdk/lib-dynamodb";
+
+const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const T = process.env.TABLE_NAME;
+
+// Put: crear un usuario
+await db.send(new PutCommand({
+  TableName: T,
+  Item: {
+    pk: "USER#123",
+    sk: "PROFILE",
+    name: "Ana",
+    email: "ana@x.com",
+    gsi1pk: "EMAIL#ana@x.com",
+    gsi1sk: "USER#123",
+    createdAt: Date.now(),
+  },
+  ConditionExpression: "attribute_not_exists(pk)",   // idempotencia
+}));
+
+// Get: leer el perfil
+const perfil = await db.send(new GetCommand({
+  TableName: T,
+  Key: { pk: "USER#123", sk: "PROFILE" },
+}));
+
+// Query: traer todos los pedidos del usuario
+const pedidos = await db.send(new QueryCommand({
+  TableName: T,
+  KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
+  ExpressionAttributeValues: {
+    ":pk": "USER#123",
+    ":prefix": "ORDER#",
+  },
+}));
+
+// Update atómico con incremento
+await db.send(new UpdateCommand({
+  TableName: T,
+  Key: { pk: "USER#123", sk: "PROFILE" },
+  UpdateExpression: "ADD loginCount :one SET lastLogin = :now",
+  ExpressionAttributeValues: { ":one": 1, ":now": Date.now() },
+}));
+</code></pre>
+
+        <p>Buscar por email usando el GSI:</p>
+        <pre><code class="language-javascript">const porEmail = await db.send(new QueryCommand({
+  TableName: T,
+  IndexName: "GSI1",
+  KeyConditionExpression: "gsi1pk = :e",
+  ExpressionAttributeValues: { ":e": "EMAIL#ana@x.com" },
+  Limit: 1,
+}));
+</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>Sesiones y caches:</strong> tokens JWT invalidados, carritos de compra, rate limiting; TTL borra los expirados.</li>
+          <li><strong>Catálogos de productos:</strong> lecturas masivas por PK, updates atómicos de stock con Condition Expressions.</li>
+          <li><strong>IoT y telemetría:</strong> billones de puntos de datos, PK por dispositivo, SK por timestamp.</li>
+          <li><strong>Gaming y leaderboards:</strong> ranking por región con GSI, escritura de millones de eventos/segundo.</li>
+          <li><strong>Event sourcing:</strong> tabla append-only con Streams alimentando proyecciones downstream.</li>
+          <li><strong>Multi-tenant SaaS:</strong> single-table con <code>PK = TENANT#id#…</code> para aislar clientes con la misma infraestructura.</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>Access patterns primero:</strong> escribí las 5-10 preguntas que le vas a hacer a la tabla antes de definir PK/SK. El modelo emerge de ahí.</li>
+          <li><strong>PAY_PER_REQUEST por default:</strong> especialmente para cargas nuevas o irregulares; migrá a Provisioned cuando conozcas el patrón.</li>
+          <li><strong>TTL para todo lo efímero:</strong> sesiones, tokens, resultados temporales. Cero costo de "limpieza cron".</li>
+          <li><strong>Condition Expressions para idempotencia:</strong> <code>attribute_not_exists(pk)</code> evita duplicados; <code>#version = :expected</code> hace optimistic locking.</li>
+          <li><strong>PITR (Point-in-Time Recovery) activado:</strong> permite restaurar a cualquier segundo en las últimas 35 días. Costo mínimo, seguro gigante.</li>
+          <li><strong>Encryption at rest siempre:</strong> <code>SSEEnabled: true</code> (default hoy, pero declaralo explícito).</li>
+          <li><strong>Streams para reaccionar a cambios:</strong> replicación, notificaciones, cache invalidation. Todo desacoplado.</li>
+          <li><strong>Nombres cortos de atributos:</strong> DynamoDB cobra por byte; <code>createdAt</code> vs <code>c</code> multiplica el costo en tablas grandes.</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <ul>
+          <li><strong>Hot partitions:</strong> elegir una PK con muy pocos valores distintos (<code>type=USER</code>, <code>region=us-east-1</code>). Todo el tráfico va a una partición: throttling asegurado.</li>
+          <li><strong>Scan sobre tablas grandes:</strong> costoso, lento y fácilmente evitable con un GSI. Si Scan aparece en producción, es un bug de diseño.</li>
+          <li><strong>Items sin versión:</strong> updates concurrentes se pisan silenciosamente. Usá <code>version</code> + <code>ConditionExpression</code>.</li>
+          <li><strong>Items gigantes (&gt;400 KB):</strong> es el límite duro por item. Guardá blobs grandes en S3 y solo el metadata + puntero en DynamoDB.</li>
+          <li><strong>Modelar como SQL:</strong> tratar de usar JOINs mentales o normalizar tablas 3NF. DynamoDB pide desnormalización agresiva.</li>
+          <li><strong>Ignorar el costo de GSIs:</strong> cada GSI duplica storage y writes. Un GSI por cada atributo es un anti-pattern.</li>
+          <li><strong>No usar el Document Client:</strong> el bajo nivel (<code>AttributeValue</code>) es tedioso y propenso a errores. Usá <code>lib-dynamodb</code>.</li>
+        </ul>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p><strong>Objetivo:</strong> crear una tabla PAY_PER_REQUEST desde SAM con PK/SK + GSI, ejecutar operaciones Put/Get/Query desde una Lambda y validar el resultado en la consola. <strong>Requisitos previos:</strong> AWS CLI, SAM CLI, Node 20. <strong>Duración:</strong> ~25 min.</p>
+        <ol class="steps">
+          <li>
+            <h4>Paso 1 - Template SAM con la tabla</h4>
+            <p>Creá <code>template.yaml</code>:</p>
+            <pre><code class="language-yaml">AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+
+Resources:
+  MainTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-main"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk,     AttributeType: S }
+        - { AttributeName: sk,     AttributeType: S }
+        - { AttributeName: gsi1pk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - { AttributeName: gsi1pk, KeyType: HASH }
+          Projection: { ProjectionType: ALL }
+
+  DemoFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: index.handler
+      Runtime: nodejs20.x
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref MainTable
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref MainTable }
+</code></pre>
+          </li>
+          <li>
+            <h4>Paso 2 - Handler de la Lambda</h4>
+            <p>En <code>src/index.js</code>:</p>
+            <pre><code class="language-javascript">import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import {
+  DynamoDBDocumentClient, PutCommand, GetCommand, QueryCommand,
+} from "@aws-sdk/lib-dynamodb";
+
+const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const T = process.env.TABLE_NAME;
+
+export const handler = async () =&gt; {
+  await db.send(new PutCommand({
+    TableName: T,
+    Item: {
+      pk: "USER#123", sk: "PROFILE",
+      name: "Ana", email: "ana@x.com",
+      gsi1pk: "EMAIL#ana@x.com",
+      createdAt: Date.now(),
+    },
+  }));
+
+  await db.send(new PutCommand({
+    TableName: T,
+    Item: { pk: "USER#123", sk: "ORDER#2026-01-15", total: 42 },
+  }));
+
+  const pedidos = await db.send(new QueryCommand({
+    TableName: T,
+    KeyConditionExpression: "pk = :pk AND begins_with(sk, :o)",
+    ExpressionAttributeValues: { ":pk": "USER#123", ":o": "ORDER#" },
+  }));
+
+  return { statusCode: 200, body: JSON.stringify(pedidos.Items) };
+};
+</code></pre>
+          </li>
+          <li>
+            <h4>Paso 3 - Build y deploy</h4>
+            <pre><code class="language-bash">sam build
+sam deploy --guided
+# Stack Name: dynamo-lab</code></pre>
+          </li>
+          <li>
+            <h4>Paso 4 - Invocar la Lambda</h4>
+            <pre><code class="language-bash">aws lambda invoke \
+  --function-name dynamo-lab-DemoFn \
+  --payload '{}' /tmp/out.json
+cat /tmp/out.json</code></pre>
+          </li>
+          <li>
+            <h4>Paso 5 - Ver los items en la consola</h4>
+            <p>Andá a DynamoDB → Tables → <code>dynamo-lab-main</code> → <em>Explore table items</em>. Deberías ver 2 items: el PROFILE y el ORDER.</p>
+          </li>
+          <li>
+            <h4>Paso 6 - Query desde la CLI usando el GSI</h4>
+            <pre><code class="language-bash">aws dynamodb query \
+  --table-name dynamo-lab-main \
+  --index-name GSI1 \
+  --key-condition-expression "gsi1pk = :e" \
+  --expression-attribute-values '{":e":{"S":"EMAIL#ana@x.com"}}'</code></pre>
+          </li>
+          <li>
+            <h4>Paso 7 - Limpieza</h4>
+            <pre><code class="language-bash">sam delete --stack-name dynamo-lab --no-prompts</code></pre>
+          </li>
+        </ol>
+        <div class="callout callout--success">
+          <div class="callout__title">✅ Resultado esperado</div>
+          <p>La Lambda persiste dos items (perfil + pedido) en la tabla, el <code>Query</code> devuelve solo los pedidos ordenados por SK y el GSI habilita búsqueda por email en O(1). Con este patrón podés construir cualquier API serverless de baja latencia sobre DynamoDB.</p>
+        </div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="2">
+          <p class="quiz__question">¿Cuál es la función principal de la <em>Partition Key</em> en DynamoDB?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Ordenar los items dentro de una tabla alfabéticamente.</button></li>
+            <li><button class="quiz__option">Ser el único atributo permitido para hacer <code>Scan</code>.</button></li>
+            <li><button class="quiz__option">Determinar en qué partición física se almacena el item (via función hash) y así permitir la escala horizontal.</button></li>
+            <li><button class="quiz__option">Actuar como índice secundario global de la tabla.</button></li>
+          </ul>
+          <div class="quiz__feedback"
+               data-feedback-correct="¡Correcto! La PK se pasa por una función hash cuya salida determina la partición física. Distribuye los datos entre nodos y habilita la escala. Una PK mal elegida provoca hot partitions y throttling."
+               data-feedback-wrong="La PK no ordena (eso lo hace la SK dentro de una PK), no es para Scan, y no es un GSI. Su rol es determinar la partición física mediante hash: esa es la clave de la escalabilidad de DynamoDB."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>DynamoDB = NoSQL managed, sin esquema, latencia ms, escala prácticamente ilimitada.</li>
+            <li>PK obligatoria (hash → partición física); SK opcional habilita queries ordenadas dentro de la PK.</li>
+            <li>GSI para nuevos access patterns; LSI casi obsoleto. Preferí <code>Query</code>, evitá <code>Scan</code>.</li>
+            <li>Single-table design es potente para SaaS y APIs de baja latencia, pero exige diseño previo.</li>
+            <li>PAY_PER_REQUEST por default, TTL para lo efímero, Streams para reaccionar a cambios, PITR siempre activado.</li>
+            <li>Modelar los <em>access patterns</em> antes que el esquema es el cambio de mentalidad clave.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="14-deploy-sam.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">Deploy con SAM</span>
+          </a>
+          <a href="16-sqs.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">SQS</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

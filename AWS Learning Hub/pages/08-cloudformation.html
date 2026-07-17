@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>08. CloudFormation · AWS Learning Hub</title>
+  <meta name="description" content="CloudFormation: templates, stacks, change sets, outputs y cómo se relaciona con SAM. Infrastructure as Code en AWS." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:cloudformation">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 08</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">08 · CloudFormation</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">08</span>
+            <span>· ⏱ 35 min · 🎯 Intermedio</span>
+          </div>
+          <h1>CloudFormation</h1>
+          <p class="module-header__lead">
+            CloudFormation (CFN) es el motor de <em>Infrastructure as Code</em> nativo de AWS.
+            Todo lo que hace SAM por detrás lo hace usando CloudFormation. Entender cómo funcionan
+            los stacks, los change sets y los outputs te da control real sobre tu infraestructura y
+            te ayuda a diagnosticar problemas cuando algo falla en el deploy.
+          </p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">IaC</span>
+            <span class="tag tag--blue">Automatización</span>
+            <span class="tag">Governance</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#change-sets">Change Sets</a></li>
+            <li><a href="#stack-outputs">Stack y Outputs</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p>
+          <strong>CloudFormation</strong> es un servicio de AWS que orquesta la creación,
+          actualización y eliminación de recursos AWS a partir de un archivo declarativo (template).
+          En lugar de crear recursos a mano en la consola —lo que se vuelve inauditable y no
+          reproducible—, escribís un template YAML o JSON que describe el estado deseado, y CFN
+          se encarga de llegar a ese estado paso a paso.
+        </p>
+
+        <h3>Templates: YAML o JSON</h3>
+        <p>
+          Un template tiene secciones estándar: <code>AWSTemplateFormatVersion</code>,
+          <code>Description</code>, <code>Parameters</code>, <code>Mappings</code>,
+          <code>Conditions</code>, <code>Resources</code> (la única obligatoria),
+          <code>Outputs</code>. La mayoría usa YAML por legibilidad; JSON es válido pero pesado.
+          Las <em>funciones intrínsecas</em> (<code>!Ref</code>, <code>!GetAtt</code>,
+          <code>!Sub</code>, <code>!Join</code>) permiten referenciar valores entre recursos.
+        </p>
+
+        <h3>Stacks</h3>
+        <p>
+          Un <strong>stack</strong> es una unidad de despliegue: el conjunto de recursos AWS que
+          CFN crea a partir de un template específico. Todo el stack se maneja como una entidad:
+          se crea entero, se actualiza entero, se borra entero. Si un recurso falla al crearse,
+          por defecto CFN hace <em>rollback</em> y elimina lo que ya había creado, dejando la
+          cuenta como estaba. Esto es una ventaja enorme frente a scripts imperativos que fallan
+          a mitad de camino.
+        </p>
+
+        <h3>Orquestación y dependencias</h3>
+        <p>
+          CFN construye un grafo de dependencias entre recursos y los crea en paralelo cuando
+          puede. Las dependencias suelen ser <em>implícitas</em>: si el recurso B tiene un
+          <code>!Ref A</code>, CFN entiende que A debe crearse antes que B. Cuando hace falta
+          forzar un orden que CFN no puede inferir, se usa el atributo
+          <code>DependsOn</code> explícito.
+        </p>
+
+        <h3>Rollback automático y drift detection</h3>
+        <p>
+          Si algo falla durante un <em>create</em>, CFN elimina lo creado y deja el stack en estado
+          <code>ROLLBACK_COMPLETE</code>. Durante un <em>update</em>, si falla, revierte al estado
+          previo. <strong>Drift detection</strong> es la capacidad de detectar cuando alguien tocó
+          un recurso a mano por consola y ahora la realidad no coincide con el template. Corrélo
+          periódicamente en producción para evitar sorpresas.
+        </p>
+
+        <h2 id="change-sets">Change Sets</h2>
+        <p>
+          Un <strong>Change Set</strong> es un preview de qué va a hacer CFN antes de hacerlo.
+          Cuando cambiás un template y estás a punto de actualizar un stack productivo, no querés
+          enterarte en el medio del deploy que CFN va a <em>reemplazar</em> tu tabla DynamoDB (con
+          pérdida de datos) porque cambió una property inmutable. El change set te dice:
+        </p>
+        <ul>
+          <li>Qué recursos se van a <strong>crear</strong>.</li>
+          <li>Qué recursos se van a <strong>modificar</strong> (con o sin reemplazo).</li>
+          <li>Qué recursos se van a <strong>borrar</strong>.</li>
+        </ul>
+        <p>Cuándo son especialmente importantes: producción, cambios en tablas y bases de datos, cambios en IAM, cualquier cambio en recursos que guardan estado.</p>
+<pre><code class="language-bash"># Crear el change set
+aws cloudformation create-change-set \
+  --stack-name mi-stack \
+  --change-set-name preview-2026-07-14 \
+  --template-body file://template.yaml \
+  --capabilities CAPABILITY_IAM
+
+# Ver qué va a pasar
+aws cloudformation describe-change-set \
+  --stack-name mi-stack \
+  --change-set-name preview-2026-07-14
+
+# Si te gusta, aplicalo
+aws cloudformation execute-change-set \
+  --stack-name mi-stack \
+  --change-set-name preview-2026-07-14</code></pre>
+
+        <h2 id="stack-outputs">Stack y Outputs</h2>
+        <p>
+          Un stack expone valores hacia afuera mediante <strong>Outputs</strong>. Son útiles para
+          dos cosas: (1) mostrarle al usuario datos importantes después del deploy (una URL de
+          API, un ARN de tabla), y (2) que otros stacks referencien esos valores mediante
+          <code>Export</code> + <code>!ImportValue</code>.
+        </p>
+<pre><code class="language-yaml">Outputs:
+  ApiUrl:
+    Description: URL pública del HTTP API
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/"
+    Export:
+      Name: !Sub "${AWS::StackName}-ApiUrl"
+
+  TableName:
+    Description: Nombre de la tabla de items
+    Value: !Ref ItemsTable
+    Export:
+      Name: !Sub "${AWS::StackName}-TableName"</code></pre>
+
+        <p>Un stack "cliente" consume el output con <code>!ImportValue</code>:</p>
+<pre><code class="language-yaml">Resources:
+  ConsumerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Environment:
+        Variables:
+          # Referencia al output del otro stack, sin acoplar código
+          TABLE_NAME: !ImportValue mi-stack-TableName</code></pre>
+
+        <div class="callout callout--warn">
+          <div class="callout__title">⚠️ Ojo con los Exports</div>
+          <p>Una vez que otro stack importó un Export, no podés cambiarle el nombre ni borrarlo sin borrar primero al consumidor. Es un acoplamiento fuerte. Para relaciones cambiantes conviene usar SSM Parameter Store en su lugar.</p>
+        </div>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy">
+          <span class="analogy__label">Analogía cotidiana</span>
+          <p>
+            CloudFormation es como una <strong>receta de cocina</strong> escrita con precisión de
+            laboratorio. El template es la receta (ingredientes = <code>Parameters</code>,
+            preparación = <code>Resources</code>, presentación = <code>Outputs</code>). El
+            <em>chef</em> es CloudFormation: sigue los pasos al pie de la letra, en el orden que
+            corresponde. El plato terminado es el stack. Un <strong>Change Set</strong> es como
+            leer la receta modificada y hacer la <em>mise en place</em> mental antes de encender
+            el horno: "ok, si cambio azúcar por miel, tengo que bajar el líquido; y me faltan
+            huevos". Detectás problemas antes de meter la mano en la masa.
+          </p>
+        </div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+flowchart LR
+  T[template.yaml] -->|deploy| CFN[CloudFormation]
+  CFN -->|orquesta| S3[(S3 Bucket)]
+  CFN -->|orquesta| LAM[Lambda]
+  CFN -->|orquesta| DDB[(DynamoDB)]
+  CFN -.rollback si falla.-> T
+
+  T2[template v2] --> CS[Change Set]
+  CS -->|preview| USR{Aprobar?}
+  USR -->|sí| EXEC[execute-change-set]
+  USR -->|no| DEL[delete-change-set]
+  EXEC --> CFN
+
+  classDef ok fill:#146eb4,color:#fff,stroke:#0f5c99;
+  classDef warn fill:#ff9900,color:#232f3e,stroke:#ec7211;
+  class CFN,EXEC ok;
+  class CS,USR warn;
+          </div>
+          <div class="diagram__caption">Fig. 1 — Flujo básico y flujo con Change Set previo.</div>
+        </div>
+        <p>
+          El flujo superior es el deploy directo: template → CFN → recursos. Si algo falla, CFN
+          revierte. El flujo inferior es más seguro para prod: en lugar de aplicar directo, creás
+          un Change Set, lo revisás, y solo ejecutás si aprueba review.
+        </p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+
+        <p>Template mínimo con una Lambda + Role IAM + Outputs:</p>
+<pre><code class="language-yaml">AWSTemplateFormatVersion: '2010-09-09'
+Description: Ejemplo minimo CFN con Lambda y Role
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+
+Resources:
+  ExecRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+
+  HelloFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "hello-${Environment}"
+      Runtime: nodejs20.x
+      Handler: index.handler
+      Role: !GetAtt ExecRole.Arn
+      Code:
+        ZipFile: |
+          exports.handler = async () =&gt; ({ statusCode: 200, body: 'hola CFN' });
+
+Outputs:
+  FunctionArn:
+    Value: !GetAtt HelloFn.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-FunctionArn"</code></pre>
+
+        <p>Deploy con la CLI de AWS (no SAM):</p>
+<pre><code class="language-bash"># Sube y aplica el template como stack
+aws cloudformation deploy \
+  --stack-name hello-cfn \
+  --template-file template.yaml \
+  --parameter-overrides Environment=dev \
+  --capabilities CAPABILITY_IAM
+
+# Ver outputs
+aws cloudformation describe-stacks \
+  --stack-name hello-cfn \
+  --query 'Stacks[0].Outputs'</code></pre>
+
+        <p>Previsualizar un cambio con Change Set:</p>
+<pre><code class="language-bash">aws cloudformation create-change-set \
+  --stack-name hello-cfn \
+  --change-set-name subir-memoria \
+  --template-body file://template.yaml \
+  --parameters ParameterKey=Environment,ParameterValue=dev \
+  --capabilities CAPABILITY_IAM
+
+aws cloudformation describe-change-set \
+  --stack-name hello-cfn \
+  --change-set-name subir-memoria \
+  --query 'Changes[*].[Type, ResourceChange.Action, ResourceChange.LogicalResourceId, ResourceChange.Replacement]' \
+  --output table
+
+# Si te convence:
+aws cloudformation execute-change-set \
+  --stack-name hello-cfn \
+  --change-set-name subir-memoria</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>Infraestructura versionada en Git:</strong> todo cambio pasa por PR y code review.</li>
+          <li><strong>Multi-cuenta:</strong> el mismo template deployado en cuentas dev/staging/prod garantiza paridad.</li>
+          <li><strong>Disaster recovery:</strong> si tenés el template, podés reconstruir la infra en otra región en minutos.</li>
+          <li><strong>Blue/green deployments:</strong> stacks paralelos que se intercambian con un cambio de DNS.</li>
+          <li><strong>Landing Zones y Control Tower:</strong> baseline de seguridad y networking replicable en decenas de cuentas.</li>
+          <li><strong>Compliance:</strong> auditoría fácil — qué se creó, cuándo, por qué (via CloudTrail + template en Git).</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>Change Sets en producción, siempre.</strong> Nunca <code>deploy</code> directo a prod sin revisar.</li>
+          <li><strong>No edites recursos a mano</strong> después de crearlos con CFN. Cualquier cambio va por el template.</li>
+          <li><strong>Parametrizá por ambiente</strong> (<code>Parameters</code> + <code>Mappings</code>) en vez de mantener templates duplicados.</li>
+          <li><strong>Tags obligatorios:</strong> <code>Project</code>, <code>Env</code>, <code>Owner</code>, <code>CostCenter</code>.</li>
+          <li><strong>Stacks chicos y enfocados</strong>: red, datos, cómputo, edge separados. Nested stacks o cross-stack references.</li>
+          <li><strong>Termination protection en prod:</strong> evita borrados accidentales.</li>
+          <li><strong>Drift detection semanal en CI</strong> — alerta si alguien tocó algo por consola.</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <ul>
+          <li>
+            <strong>Modificar recursos manualmente en la consola.</strong>
+            <em>Fix:</em> el próximo update de CFN va a intentar corregirlo (drift) o va a fallar. Corré <code>detect-stack-drift</code> y reconciliá desde el template.
+          </li>
+          <li>
+            <strong>Stack "enorme" con 200+ recursos.</strong>
+            <em>Fix:</em> dividir en nested stacks o stacks separados con Exports/Imports (o SSM).
+          </li>
+          <li>
+            <strong>No leer los eventos del stack cuando el deploy falla.</strong>
+            <em>Fix:</em> siempre <code>describe-stack-events</code>. El primer error suele estar arriba de la lista de fallas — todo lo demás es rollback.
+          </li>
+          <li>
+            <strong>Circular dependency</strong> entre recursos.
+            <em>Fix:</em> rompé el ciclo con <code>DependsOn</code> explícito, con SSM Parameter Store, o pasando el valor por parámetro.
+          </li>
+          <li>
+            <strong>Olvidar <code>--capabilities CAPABILITY_IAM</code></strong> cuando el template crea roles.
+            <em>Fix:</em> agregarlo. Si el rol tiene nombre custom, usar <code>CAPABILITY_NAMED_IAM</code>.
+          </li>
+        </ul>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p>
+          <strong>Objetivo:</strong> desplegar un stack chiquito con un bucket S3, previsualizar un
+          cambio con Change Set, aplicarlo y limpiar. <strong>Prerequisitos:</strong> AWS CLI
+          configurado, permisos de CloudFormation y S3. <strong>Duración:</strong> ~20 minutos.
+        </p>
+        <ol class="steps">
+          <li>
+            <h4>Paso 1 — Crear el template</h4>
+            <p>Guardá el siguiente contenido en <code>bucket.yaml</code>.</p>
+<pre><code class="language-yaml">AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      VersioningConfiguration:
+        Status: Suspended
+Outputs:
+  BucketName:
+    Value: !Ref Bucket</code></pre>
+          </li>
+          <li>
+            <h4>Paso 2 — Desplegar el stack</h4>
+            <p>Desplegamos un stack llamado <code>lab-cfn-bucket</code>.</p>
+<pre><code class="language-bash">aws cloudformation deploy \
+  --stack-name lab-cfn-bucket \
+  --template-file bucket.yaml</code></pre>
+          </li>
+          <li>
+            <h4>Paso 3 — Ver los outputs</h4>
+            <p>El bucket tiene un nombre autogenerado; sacalo por el output.</p>
+<pre><code class="language-bash">aws cloudformation describe-stacks \
+  --stack-name lab-cfn-bucket \
+  --query 'Stacks[0].Outputs'</code></pre>
+          </li>
+          <li>
+            <h4>Paso 4 — Modificar el template</h4>
+            <p>Cambiá <code>Status: Suspended</code> por <code>Status: Enabled</code> (activar versionado).</p>
+          </li>
+          <li>
+            <h4>Paso 5 — Crear el Change Set</h4>
+            <p>En vez de aplicar directo, creamos un preview.</p>
+<pre><code class="language-bash">aws cloudformation create-change-set \
+  --stack-name lab-cfn-bucket \
+  --change-set-name enable-versioning \
+  --template-body file://bucket.yaml</code></pre>
+          </li>
+          <li>
+            <h4>Paso 6 — Inspeccionar el Change Set</h4>
+            <p>Deberías ver una acción <code>Modify</code> sobre <code>Bucket</code> sin <code>Replacement</code>.</p>
+<pre><code class="language-bash">aws cloudformation describe-change-set \
+  --stack-name lab-cfn-bucket \
+  --change-set-name enable-versioning \
+  --query 'Changes[*].ResourceChange' \
+  --output table</code></pre>
+          </li>
+          <li>
+            <h4>Paso 7 — Ejecutar el Change Set</h4>
+            <p>Aplicalo. CFN va a modificar el bucket sin reemplazarlo.</p>
+<pre><code class="language-bash">aws cloudformation execute-change-set \
+  --stack-name lab-cfn-bucket \
+  --change-set-name enable-versioning</code></pre>
+          </li>
+          <li>
+            <h4>Paso 8 — Limpiar</h4>
+            <p>Borrá el stack (borra el bucket también, si está vacío).</p>
+<pre><code class="language-bash">aws cloudformation delete-stack --stack-name lab-cfn-bucket</code></pre>
+          </li>
+        </ol>
+        <div class="callout callout--success">
+          <div class="callout__title">✅ Resultado esperado</div>
+          <p>
+            El stack pasa por <code>CREATE_COMPLETE</code> → <code>UPDATE_COMPLETE</code> →
+            <code>DELETE_COMPLETE</code>. El Change Set te mostró exactamente qué iba a cambiar
+            antes de hacerlo.
+          </p>
+        </div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="1">
+          <p class="quiz__question">¿Para qué sirve un Change Set en CloudFormation?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Para ejecutar el deploy en varias regiones en paralelo.</button></li>
+            <li><button class="quiz__option">Para previsualizar qué recursos se van a crear, modificar (con o sin reemplazo) o borrar antes de aplicar el cambio.</button></li>
+            <li><button class="quiz__option">Para dividir un stack grande en stacks más chicos.</button></li>
+            <li><button class="quiz__option">Para hacer rollback automático si el deploy falla.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Change Set = preview del cambio. Especialmente crítico en producción antes de tocar recursos con estado." data-feedback-wrong="No. El propósito del Change Set es previsualizar los cambios antes de ejecutarlos, evitando sorpresas como reemplazos destructivos."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>CloudFormation es el motor IaC nativo de AWS: template declarativo → stack de recursos.</li>
+            <li>Rollback automático si algo falla; drift detection para saber si alguien tocó cosas a mano.</li>
+            <li>Los Change Sets son tu red de seguridad en producción: siempre previsualizar antes de aplicar.</li>
+            <li>Outputs + Exports permiten que un stack comparta valores con otros vía <code>!ImportValue</code>.</li>
+            <li>SAM se apoya en CFN: entender CFN te da superpoderes para debuggear deploys.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="07-sam.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">AWS SAM</span>
+          </a>
+          <a href="09-template-yaml.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">template.yaml</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

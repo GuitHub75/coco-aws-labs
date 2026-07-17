@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>10. API Gateway · AWS Learning Hub</title>
+  <meta name="description" content="API Gateway: HTTP API vs REST API vs WebSocket, integraciones con Lambda, stages, CORS, authorizers y buenas prácticas serverless." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:api-gateway">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 10</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">10 · API Gateway</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">10</span>
+            <span>· ⏱ 35 min · 🎯 Intermedio</span>
+          </div>
+          <h1>API Gateway</h1>
+          <p class="module-header__lead">
+            API Gateway es el "portero" que recibe todas las peticiones HTTP y las rutea a tus
+            Lambdas (o a otros backends). Se ocupa de autenticación, throttling, CORS y stages
+            para vos. Elegir entre HTTP API y REST API es una de las decisiones más importantes
+            al empezar una API serverless.
+          </p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">HTTP</span>
+            <span class="tag tag--blue">Backend</span>
+            <span class="tag">Integraciones</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p>
+          <strong>Amazon API Gateway</strong> es un servicio administrado que actúa como puerta de
+          entrada para APIs HTTP y WebSocket. Recibe la request del cliente, aplica autenticación
+          y throttling, opcionalmente valida y transforma el payload, y la rutea al backend
+          (Lambda, HTTP público, VPC Link, mock, otros servicios AWS via integración directa).
+          Todo eso sin que vos tengas que administrar servidores.
+        </p>
+
+        <h3>Las tres variantes</h3>
+
+        <h4>HTTP API (el moderno)</h4>
+        <p>
+          Lanzado en 2019. <strong>Más simple, más barato (~70% menos) y con menor latencia</strong>
+          que REST API. Autenticación JWT built-in (Cognito, Auth0, cualquier IdP OIDC). CORS
+          declarativo. Es la opción por defecto para APIs nuevas.
+        </p>
+
+        <h4>REST API (el veterano)</h4>
+        <p>
+          El original. <strong>Más features</strong>: WAF nativo, validación de requests con JSON
+          Schema, transformaciones VTL (mapping templates), <em>mock integrations</em> (útil para
+          contratos antes de tener el backend), soporte X-Ray detallado, API Keys y usage plans
+          para monetizar. La contra: más caro y algo más lento.
+        </p>
+
+        <h4>WebSocket API</h4>
+        <p>
+          Para conexiones persistentes bidireccionales: chats, notificaciones push, dashboards en
+          tiempo real. Modelo distinto: rutas por <em>action</em> (<code>$connect</code>,
+          <code>$disconnect</code>, <code>message</code>) en vez de método/path.
+        </p>
+
+        <h3>Integraciones</h3>
+        <p>Qué puede haber "detrás" de un route:</p>
+        <ul>
+          <li><strong>Lambda:</strong> el clásico. HTTP API + Lambda proxy es el 80% de los casos.</li>
+          <li><strong>HTTP:</strong> proxy a otra API HTTP existente (útil para BFFs o migraciones graduales).</li>
+          <li><strong>VPC Link:</strong> conectar a servicios internos en una VPC privada (ECS, EC2, ALB).</li>
+          <li><strong>Mock:</strong> devuelve una respuesta fija sin backend, útil para prototipar contratos.</li>
+          <li><strong>AWS Service (solo REST):</strong> integración directa contra S3, DynamoDB, SQS, Step Functions sin pasar por Lambda.</li>
+        </ul>
+
+        <h3>Stages, custom domains y throttling</h3>
+        <p>
+          Un <strong>stage</strong> es una versión desplegada de la API (típicamente <code>dev</code>,
+          <code>prod</code>). Cada stage tiene su propia URL, sus propias variables y su propio
+          throttling. Podés apuntar un <strong>custom domain</strong> (via ACM para el certificado)
+          a un stage específico. <strong>Throttling</strong> se configura por stage o por método:
+          rate limit (rps) y burst (ráfaga).
+        </p>
+
+        <h3>CORS</h3>
+        <p>
+          Si tu API va a ser consumida desde un frontend en otro dominio (típico en SPAs), tenés
+          que configurar CORS. En HTTP API se hace declarativamente en <code>CorsConfiguration</code>;
+          en REST API tenés que crear un método OPTIONS y responder los headers a mano (o usar el
+          botón "Enable CORS" en la consola). Es la fuente #1 de bronca al desplegar la primera vez.
+        </p>
+
+        <h3>Authorizers</h3>
+        <p>Cómo API Gateway valida quién puede llamar:</p>
+        <ul>
+          <li><strong>IAM:</strong> firma SigV4 (bueno para llamadas de otros servicios AWS o del backend interno).</li>
+          <li><strong>JWT (HTTP API):</strong> valida un JWT emitido por Cognito, Auth0, Google, etc.</li>
+          <li><strong>Lambda authorizer:</strong> una Lambda propia que decide (típico para API keys custom, HMAC signatures o SSO complejo).</li>
+          <li><strong>API Keys + Usage plans (REST):</strong> tokens estáticos con quotas y throttles por cliente.</li>
+        </ul>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy">
+          <span class="analogy__label">Analogía cotidiana</span>
+          <p>
+            API Gateway es la <strong>recepción de un hotel grande</strong>. Vos llegás con tu
+            "número de habitación" (la URL: <code>/users</code>, <code>/orders</code>) y la
+            recepcionista te chequea la identidad (authorizer), te avisa si podés pasar
+            (rate limit), y te acompaña al ascensor correcto para llegar a tu piso (Lambda o
+            backend). Distintos huéspedes van a distintas habitaciones sin que se enteren entre
+            sí. Los <em>stages</em> son las alas del hotel: ala "prod" a la izquierda, ala "dev"
+            a la derecha; misma recepción, distintas habitaciones. Si el hotel decide cambiar
+            todas las habitaciones del piso 5, el huésped no se entera: sigue pidiendo su número
+            en la recepción y ella lo lleva donde toque.
+          </p>
+        </div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+flowchart LR
+  C[Cliente<br/>Browser / Mobile] -->|HTTPS| APIG[API Gateway]
+  APIG --> AUTH{Authorizer?}
+  AUTH -->|JWT / IAM / Lambda| OK[Autorizado]
+  AUTH -->|401/403| DEN[Rechazado]
+  OK --> ROUTE{Route}
+  ROUTE -->|GET /users| L1[Lambda ListUsers]
+  ROUTE -->|POST /users| L2[Lambda CreateUser]
+  ROUTE -->|GET /internal| VPC[VPC Link -> ECS]
+  ROUTE -->|GET /public-mock| MOCK[Mock 200]
+
+  L1 --> DDB[(DynamoDB)]
+  L2 --> DDB
+
+  subgraph Stages
+    S1[dev.api.midominio.com]
+    S2[prod.api.midominio.com]
+  end
+  S1 -.-> APIG
+  S2 -.-> APIG
+
+  classDef ok fill:#146eb4,color:#fff,stroke:#0f5c99;
+  classDef warn fill:#ff9900,color:#232f3e,stroke:#ec7211;
+  class APIG,OK ok;
+  class DEN,AUTH warn;
+          </div>
+          <div class="diagram__caption">Fig. 1 — API Gateway: authorizers, routes, integraciones y stages.</div>
+        </div>
+        <p>
+          Cada request pasa por el authorizer (si hay), después se rutea según método+path a la
+          integración correspondiente. Un stage es una URL pública distinta (típicamente detrás de
+          un custom domain) que apunta a una versión desplegada de la API.
+        </p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+
+        <p>HTTP API con SAM, Lambda proxy, CORS y JWT authorizer:</p>
+<pre><code class="language-yaml">AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    MemorySize: 512
+    Timeout: 10
+
+Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Environment
+      CorsConfiguration:
+        AllowOrigins: ['https://midominio.com']
+        AllowMethods: [GET, POST, PUT, DELETE, OPTIONS]
+        AllowHeaders: [Content-Type, Authorization]
+        MaxAge: 300
+      Auth:
+        DefaultAuthorizer: CognitoJwt
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: "$request.header.Authorization"
+            JwtConfiguration:
+              audience:
+                - !Ref UserPoolClientId
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPoolId}"
+
+  ListUsersFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/list-users/
+      Handler: index.handler
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /users
+            Method: get
+
+  # Endpoint publico (sin autenticacion)
+  HealthFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/health/
+      Handler: index.handler
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /health
+            Method: get
+            Auth:
+              Authorizer: NONE
+
+Outputs:
+  ApiUrl:
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"</code></pre>
+
+        <p>Handler Lambda mínimo (respuesta proxy):</p>
+<pre><code class="language-javascript">export const handler = async (event) =&gt; {
+  // event.rawPath, event.rawQueryString, event.headers, event.body, etc.
+  const userId = event.requestContext.authorizer?.jwt?.claims?.sub;
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ users: [], caller: userId })
+  };
+};</code></pre>
+
+        <p>Pegándole al endpoint desde curl (una vez desplegado):</p>
+<pre><code class="language-bash"># Health (publico)
+curl https://abc123.execute-api.us-east-1.amazonaws.com/dev/health
+
+# Users (requiere JWT)
+curl https://abc123.execute-api.us-east-1.amazonaws.com/dev/users \
+  -H "Authorization: Bearer eyJraWQi..."</code></pre>
+
+        <p>Ejemplo de CORS "permisivo" para dev (no usar en prod):</p>
+<pre><code class="language-yaml">CorsConfiguration:
+  AllowOrigins: ['*']
+  AllowMethods: ['*']
+  AllowHeaders: ['*']
+  # En prod: limitar a tu dominio real y a los headers necesarios.</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>APIs REST públicas</strong> para SPAs (React, Vue, Angular) y mobile apps.</li>
+          <li><strong>Backend for Frontend (BFF):</strong> una API por cliente (web, iOS, Android) que agrega llamadas.</li>
+          <li><strong>Webhooks:</strong> recibir eventos de terceros (Stripe, GitHub, MercadoPago, Twilio).</li>
+          <li><strong>Integraciones B2B:</strong> exponer APIs con API Keys + Usage Plans para partners.</li>
+          <li><strong>Real-time features:</strong> WebSocket API para chat, cotizaciones, dashboards.</li>
+          <li><strong>Fachada para monolitos legacy:</strong> API Gateway al frente + VPC Link a servicios internos, migrando de a poco a Lambda.</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>HTTP API por defecto,</strong> salvo que necesites algo que solo REST te da (WAF nativo, request validation profundo, VTL, API Keys+Usage Plans).</li>
+          <li><strong>CORS explícito y estrecho</strong> en prod: dominio real, métodos usados, headers necesarios. Nunca <code>'*'</code> en producción.</li>
+          <li><strong>Stages separados</strong> (dev/staging/prod), cada uno con su throttling, su authorizer y su custom domain.</li>
+          <li><strong>Custom domain + ACM</strong> desde el día 1: te evita romper clientes cuando cambia el hash de la URL de API Gateway.</li>
+          <li><strong>Rate limiting</strong> por stage y por route crítico: te protege de picos y de abuso.</li>
+          <li><strong>Logging estructurado</strong> con Access Logs habilitados apuntando a CloudWatch (formato JSON).</li>
+          <li><strong>X-Ray habilitado</strong> para tracing distribuido y latencia por integración.</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <ul>
+          <li>
+            <strong>No configurar CORS y romper el frontend.</strong>
+            <em>Fix:</em> declarar <code>CorsConfiguration</code> en HTTP API o habilitar CORS en REST API. Recordá que el navegador manda un preflight OPTIONS antes de POST/PUT.
+          </li>
+          <li>
+            <strong>Usar REST API "por costumbre" cuando alcanzaba HTTP API.</strong>
+            <em>Fix:</em> revisar la matriz de features. HTTP API es más barato y rápido para el 80% de los casos.
+          </li>
+          <li>
+            <strong>No versionar stages y romper clientes.</strong>
+            <em>Fix:</em> stages separados con URL estable via custom domain (<code>api.midominio.com/v1</code>).
+          </li>
+          <li>
+            <strong>Dejar el endpoint público sin authorizer ni rate limit.</strong>
+            <em>Fix:</em> siempre poner un authorizer (aunque sea IAM) y throttling. Un bot puede fundirte la cuenta en horas.
+          </li>
+          <li>
+            <strong>Timeouts que no coinciden:</strong> Lambda con 30s pero API Gateway con default 30s justo. Si la Lambda tarda 30s, el gateway ya tiró 504.
+            <em>Fix:</em> API Gateway HTTP tiene tope de 30s (REST hasta 29s). Diseñá para respuestas rápidas; usá async (SQS/Step Functions) para tareas largas.
+          </li>
+        </ul>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p>
+          <strong>Objetivo:</strong> crear una API HTTP con SAM, desplegar y pegarle con curl.
+          <strong>Prerequisitos:</strong> SAM CLI + Docker + AWS CLI configurado.
+          <strong>Duración:</strong> ~20 minutos.
+        </p>
+        <ol class="steps">
+          <li>
+            <h4>Paso 1 — Bootstrap</h4>
+            <p>Un proyecto SAM Node.js.</p>
+<pre><code class="language-bash">sam init --runtime nodejs20.x --name mini-api --app-template hello-world
+cd mini-api</code></pre>
+          </li>
+          <li>
+            <h4>Paso 2 — Editar el template para HttpApi con CORS</h4>
+            <p>Reemplazá el bloque <code>Events</code> de la función por uno con HttpApi. Ejemplo:</p>
+<pre><code class="language-yaml">Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: dev
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowMethods: [GET, OPTIONS]
+        AllowHeaders: ['*']
+
+  HelloWorldFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: hello-world/
+      Handler: app.lambdaHandler
+      Runtime: nodejs20.x
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /hello
+            Method: get
+
+Outputs:
+  ApiUrl:
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/dev"</code></pre>
+          </li>
+          <li>
+            <h4>Paso 3 — Validar y buildear</h4>
+            <p>Chequeá que el template compila.</p>
+<pre><code class="language-bash">sam validate --lint
+sam build</code></pre>
+          </li>
+          <li>
+            <h4>Paso 4 — Probar local</h4>
+            <p>Levantá el API local y pegale.</p>
+<pre><code class="language-bash">sam local start-api &amp;
+sleep 3
+curl -i http://localhost:3000/hello</code></pre>
+          </li>
+          <li>
+            <h4>Paso 5 — Deploy a AWS</h4>
+            <p>Primera vez guiado; después usa el <code>samconfig.toml</code>.</p>
+<pre><code class="language-bash">sam deploy --guided</code></pre>
+          </li>
+          <li>
+            <h4>Paso 6 — Probar en la nube</h4>
+            <p>Copiá el <code>ApiUrl</code> del output y pegale.</p>
+<pre><code class="language-bash">curl -i https://xxxxx.execute-api.us-east-1.amazonaws.com/dev/hello</code></pre>
+          </li>
+          <li>
+            <h4>Paso 7 — Verificar CORS con un preflight</h4>
+            <p>Simulá el OPTIONS que manda el browser.</p>
+<pre><code class="language-bash">curl -i -X OPTIONS https://xxxxx.execute-api.us-east-1.amazonaws.com/dev/hello \
+  -H "Origin: https://midominio.com" \
+  -H "Access-Control-Request-Method: GET"</code></pre>
+          </li>
+          <li>
+            <h4>Paso 8 — Limpiar</h4>
+            <p>Borrá el stack cuando termines.</p>
+<pre><code class="language-bash">sam delete --stack-name mini-api</code></pre>
+          </li>
+        </ol>
+        <div class="callout callout--success">
+          <div class="callout__title">✅ Resultado esperado</div>
+          <p>
+            <code>curl</code> a <code>/hello</code> devuelve <code>200</code> con
+            <code>"hello world"</code>. El preflight OPTIONS devuelve <code>204</code> con los
+            headers <code>Access-Control-Allow-*</code>.
+          </p>
+        </div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="0">
+          <p class="quiz__question">Entre HTTP API y REST API, ¿cuál conviene por defecto para una API serverless nueva sin necesidades muy específicas?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">HTTP API: es más simple, más barato (~70% menos) y con menor latencia.</button></li>
+            <li><button class="quiz__option">REST API: siempre, porque tiene más features.</button></li>
+            <li><button class="quiz__option">WebSocket API: sirve para cualquier caso HTTP.</button></li>
+            <li><button class="quiz__option">Da lo mismo, se comportan idénticamente.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. HTTP API es la elección por defecto salvo que necesites WAF nativo, request validation profunda, VTL, o API Keys+Usage Plans." data-feedback-wrong="No. La recomendación oficial de AWS es empezar con HTTP API salvo que necesites features específicas de REST API."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>API Gateway rutea, autentica y limita: es el "portero" de tu backend serverless.</li>
+            <li>HTTP API por defecto (barato, rápido, JWT built-in); REST API cuando necesitás features avanzadas; WebSocket para conexiones persistentes.</li>
+            <li>CORS explícito y estrecho en prod, custom domain con ACM desde el día uno.</li>
+            <li>Authorizers: IAM, JWT (HTTP API), Lambda authorizer custom, API Keys (REST).</li>
+            <li>Timeout máximo 30s: para tareas largas, respondé rápido y encolá con SQS/Step Functions.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="09-template-yaml.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">template.yaml</span>
+          </a>
+          <a href="11-iam.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">IAM</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>05. AWS Lambda · AWS Learning Hub</title>
+  <meta name="description" content="AWS Lambda a fondo: arquitectura, runtimes, handler, event/context/response, variables de entorno, pricing, límites y buenas prácticas." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:lambda">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 05</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">05 · AWS Lambda</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">05</span>
+            <span>· ⏱ 40 min · 🎯 Intermedio</span>
+          </div>
+          <h1>AWS Lambda</h1>
+          <p class="module-header__lead">Lambda es el servicio insignia de serverless en AWS: ejecuta tu código en response a eventos, escala de 0 a miles de invocaciones concurrentes y cobra por milisegundo. Este es el módulo más profundo del curso: entender bien Lambda es entender la mitad de arquitecturas modernas en AWS.</p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">Compute</span>
+            <span class="tag tag--blue">Intermedio</span>
+            <span class="tag">Serverless</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#handler">Handler</a></li>
+            <li><a href="#runtime">Runtime</a></li>
+            <li><a href="#event">Event, Context y Response</a></li>
+            <li><a href="#env-vars">Variables de entorno</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p><strong>AWS Lambda</strong> es un servicio de <em>compute serverless</em> lanzado en noviembre de 2014. Ejecuta código en respuesta a eventos —HTTP requests, mensajes de cola, cambios en S3, cron, streams— sin que vos tengas que aprovisionar ni administrar servidores. Vos subís código (o una imagen Docker), definís memoria y timeout, y AWS se ocupa del resto: aislamiento, escalado, disponibilidad y capacidad.</p>
+
+        <h3>Arquitectura interna: Firecracker</h3>
+        <p>Bajo el capó, cada invocación Lambda corre en una <strong>microVM Firecracker</strong>, un hypervisor liviano open-source desarrollado por AWS específicamente para serverless. Firecracker inicia una microVM en ~125 ms, con overhead mínimo y aislamiento full (mucho más seguro que containers). Cada microVM se llama <strong>execution environment</strong>: procesa un evento a la vez y puede reutilizarse para múltiples invocaciones ("warm" state). Cuando llega concurrencia, Lambda crea nuevos execution environments en paralelo, hasta el límite de tu cuenta (default: 1000 concurrent executions por Region).</p>
+
+        <h3>Pricing</h3>
+        <p>El pricing tiene dos componentes:</p>
+        <ul>
+          <li><strong>Requests</strong>: USD 0.20 por millón de invocaciones (después del free tier de 1M/mes gratis, para siempre).</li>
+          <li><strong>Compute</strong>: se cobra por <strong>GB-segundo</strong>: (memoria en GB) × (duración en segundos). Ejemplo: 512 MB por 1 segundo = 0.5 GB-s ≈ USD 0.0000083.</li>
+        </ul>
+        <p>El CPU se asigna <em>proporcionalmente</em> a la memoria: con 1.769 MB tenés 1 vCPU completo; con 10.240 MB (10 GB, el máximo), tenés hasta 6 vCPUs. Esto significa que a veces <strong>más memoria es más barato</strong> porque tu código termina antes.</p>
+
+        <h3>Runtimes soportados (a 2026)</h3>
+        <ul>
+          <li><strong>Node.js</strong> 20.x y 22.x</li>
+          <li><strong>Python</strong> 3.11, 3.12, 3.13</li>
+          <li><strong>Java</strong> 17, 21 (con SnapStart para cold start bajo)</li>
+          <li><strong>.NET</strong> 8</li>
+          <li><strong>Go</strong> (via custom runtime provided.al2023)</li>
+          <li><strong>Ruby</strong> 3.3</li>
+          <li><strong>Custom runtimes</strong> (Rust, Swift, Bash, PHP) via Lambda Runtime API</li>
+          <li><strong>Container images</strong> hasta 10 GB</li>
+        </ul>
+
+        <h3>Límites clave</h3>
+        <table>
+          <thead>
+            <tr><th>Límite</th><th>Valor</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Timeout máximo</td><td>15 minutos (900 segundos)</td></tr>
+            <tr><td>Memoria</td><td>128 MB - 10.240 MB (10 GB)</td></tr>
+            <tr><td>Storage temporal (/tmp)</td><td>512 MB - 10.240 MB configurable</td></tr>
+            <tr><td>Deployment package (zip)</td><td>50 MB comprimido / 250 MB descomprimido</td></tr>
+            <tr><td>Deployment package (container image)</td><td>10 GB</td></tr>
+            <tr><td>Payload sync (request/response)</td><td>6 MB</td></tr>
+            <tr><td>Payload async (event)</td><td>256 KB</td></tr>
+            <tr><td>Variables de entorno (total)</td><td>4 KB</td></tr>
+            <tr><td>Concurrencia por Region (soft limit)</td><td>1.000 (ampliable)</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="handler">Handler</h3>
+        <p>El <strong>handler</strong> es el punto de entrada de tu función: el archivo y el método que Lambda invoca por cada evento. La configuración se define con la sintaxis <code>archivo.función</code>. Por ejemplo, si tu handler está en <code>index.js</code> exportando <code>handler</code>, configurás <code>index.handler</code>.</p>
+        <p>Un handler recibe dos argumentos: <code>event</code> (los datos del evento) y <code>context</code> (metadata sobre la invocación). Debe retornar un valor serializable a JSON (para invocaciones sync) o simplemente terminar (async). En Node.js moderno, todos los handlers son <code>async</code> y usan promises; los callbacks <code>(event, context, callback)</code> son legacy.</p>
+
+        <h3 id="runtime">Runtime</h3>
+        <p>El <strong>runtime</strong> es el proceso que se ejecuta dentro del execution environment y traduce entre Lambda y tu código. Sus responsabilidades: recibir el evento vía Runtime API, invocar tu handler, capturar respuestas y errores, devolverlos a Lambda, y volver a esperar el siguiente evento.</p>
+        <p><strong>Cold start vs warm invocation</strong>: la primera invocación en un execution environment nuevo tiene que (1) descargar tu código, (2) inicializar el runtime, (3) ejecutar tu init code (imports, conexiones), y (4) invocar tu handler. Todo eso es el <strong>cold start</strong>, típicamente 100-500 ms en Node.js/Python, 500-1500 ms en Java/.NET (sin SnapStart). Las invocaciones siguientes al mismo environment son <strong>warm</strong>: van directo al handler y son ~1-2 ms de overhead.</p>
+        <p><strong>Layers</strong>: son paquetes de código o dependencias compartibles entre funciones. Podés tener hasta 5 layers por función; cada layer se descomprime en <code>/opt</code>. Útil para librerías pesadas o utilidades comunes.</p>
+
+        <div class="callout callout--info">
+          <div class="callout__title">💡 SnapStart y provisioned concurrency</div>
+          <p><strong>Provisioned Concurrency</strong>: pagás por mantener N execution environments "warm" siempre. Elimina cold starts a costo de pagar idle. <strong>SnapStart</strong> (Java y Python): AWS toma un snapshot del environment inicializado y lo restaura por cada cold start, reduciendo latencia 10x sin cargo extra.</p>
+        </div>
+
+        <h3 id="event">Event, Context y Response</h3>
+        <p>El <strong>event</strong> es un JSON cuya forma depende de la <em>fuente</em> del evento:</p>
+        <ul>
+          <li><strong>API Gateway HTTP API v2</strong>: contiene <code>version</code>, <code>routeKey</code>, <code>rawPath</code>, <code>headers</code>, <code>queryStringParameters</code>, <code>requestContext</code>, <code>body</code>, <code>isBase64Encoded</code>.</li>
+          <li><strong>S3 event</strong>: <code>Records[]</code>, cada uno con <code>s3.bucket.name</code>, <code>s3.object.key</code>, <code>eventName</code>.</li>
+          <li><strong>SQS event</strong>: <code>Records[]</code>, cada uno con <code>messageId</code>, <code>receiptHandle</code>, <code>body</code>, <code>attributes</code>.</li>
+          <li><strong>EventBridge</strong>: <code>version</code>, <code>id</code>, <code>detail-type</code>, <code>source</code>, <code>account</code>, <code>time</code>, <code>region</code>, <code>detail</code>.</li>
+        </ul>
+
+        <p>El <strong>context</strong> tiene metadata útil:</p>
+        <ul>
+          <li><code>awsRequestId</code>: ID único de esta invocación, ideal para logs y trace.</li>
+          <li><code>functionName</code>, <code>functionVersion</code>, <code>invokedFunctionArn</code>.</li>
+          <li><code>memoryLimitInMB</code>: la memoria configurada.</li>
+          <li><code>getRemainingTimeInMillis()</code>: cuánto tiempo te queda antes del timeout. Consultalo en operaciones largas.</li>
+          <li><code>identity</code> y <code>clientContext</code>: presentes cuando invocan via AWS Mobile SDK / Cognito.</li>
+        </ul>
+
+        <p>La <strong>response</strong> depende de quién invocó:</p>
+        <ul>
+          <li>Para <strong>API Gateway HTTP API v2</strong>: <code>{ statusCode, headers, body, isBase64Encoded }</code>. Si retornás un objeto sin <code>statusCode</code>, API Gateway lo envuelve como <code>{ body: JSON.stringify(obj), statusCode: 200 }</code>.</li>
+          <li>Para <strong>SQS trigger</strong>: opcionalmente <code>{ batchItemFailures: [{itemIdentifier: messageId}] }</code> para reintentar solo los que fallaron.</li>
+          <li>Para <strong>invocación directa</strong> (aws lambda invoke): cualquier valor JSON.</li>
+        </ul>
+
+        <h3 id="env-vars">Variables de entorno</h3>
+        <p>Las <strong>variables de entorno</strong> son pares key/value que Lambda inyecta en el proceso. En Node.js se leen con <code>process.env.NOMBRE</code>, en Python con <code>os.environ['NOMBRE']</code>. Se definen en la consola, CLI o —lo recomendado— en el template (SAM/CloudFormation/Terraform).</p>
+        <p>Reglas y límites:</p>
+        <ul>
+          <li>Tamaño total: hasta <strong>4 KB</strong> por función.</li>
+          <li>Se pueden cifrar en reposo con KMS (por default con el AWS-managed key <code>aws/lambda</code>, opcionalmente con customer-managed key).</li>
+          <li><strong>No pongas secretos en env vars en texto plano</strong>: usá AWS Secrets Manager o Systems Manager Parameter Store con SecureString.</li>
+          <li>Las env vars están disponibles en el <em>init phase</em>, así que podés usarlas para inicializar clients al top level del archivo.</li>
+        </ul>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy">
+          <span class="analogy__label">Analogía cotidiana</span>
+          <p><strong>Lambda es como un cocinero fantasma de un take-out ("dark kitchen")</strong>. No tiene local propio ni servidumbre fija: aparece cuando llega un pedido, cocina el plato, lo entrega y desaparece. Vos como dueño no tenés que mantener el local abierto 24hs.</p>
+          <p>El <strong>event</strong> es el pedido (tipo de comida, ingredientes especiales, dirección). El <strong>context</strong> es su reloj y su nombre (sabe cuánto tiempo tiene, quién le hizo el pedido, cuánta memoria de recetas maneja). La <strong>response</strong> es el plato entregado.</p>
+          <p>El <strong>cold start</strong> es cuando el cocinero recién llega y tiene que prender la cocina, calentar el aceite y sacar los ingredientes de la heladera —tarda unos minutos extra—. Cuando ya está trabajando, cada plato adicional sale en segundos: eso es <strong>warm</strong>.</p>
+        </div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant Cliente
+    participant APIGW as API Gateway
+    participant LambdaSvc as Lambda Service
+    participant Env as Execution Environment
+    participant Handler as Tu Handler
+
+    Cliente-&gt;&gt;APIGW: GET /hello?name=erick
+    APIGW-&gt;&gt;LambdaSvc: Invoke (sync)
+    alt No hay env warm disponible (cold start)
+        LambdaSvc-&gt;&gt;Env: crear microVM Firecracker
+        Env-&gt;&gt;Env: bootstrap runtime
+        Env-&gt;&gt;Handler: init code (imports, clients)
+    end
+    LambdaSvc-&gt;&gt;Handler: invoke(event, context)
+    Handler-&gt;&gt;Handler: procesar
+    Handler--&gt;&gt;LambdaSvc: return response
+    LambdaSvc--&gt;&gt;APIGW: response
+    APIGW--&gt;&gt;Cliente: 200 OK + body
+    Note over Env: environment queda WARM para próxima invocación
+          </div>
+          <div class="diagram__caption">Fig. 1 — Ciclo de vida de una invocación Lambda desde HTTP request hasta respuesta al cliente.</div>
+        </div>
+        <p>El diagrama muestra que la infraestructura de Lambda intermedia entre el trigger (API Gateway) y tu handler. En el caso de un cold start, se crea una microVM Firecracker, se bootea el runtime y se ejecuta tu código de init una sola vez —importaciones, creación de clientes SDK, conexiones a bases de datos—; después el <em>handler</em> propiamente dicho corre. En invocaciones warm siguientes, todos esos pasos de arriba se saltean y la latencia baja a milisegundos.</p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+        <p><strong>1. Handler Node.js 20 con API Gateway HTTP API v2:</strong></p>
+<pre><code class="language-javascript">// index.js — Node.js 20 (ESM)
+// Init code: se ejecuta UNA vez por execution environment (cold start).
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+const ddb = new DynamoDBClient({}); // reutilizado entre invocaciones warm
+
+export const handler = async (event, context) =&gt; {
+  console.log('requestId', context.awsRequestId);
+  console.log('event', JSON.stringify(event));
+
+  const name = event.queryStringParameters?.name ?? 'mundo';
+  const remaining = context.getRemainingTimeInMillis();
+  console.log(`quedan ${remaining} ms antes del timeout`);
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: `Hola ${name}`, requestId: context.awsRequestId })
+  };
+};</code></pre>
+
+        <p><strong>2. Handler Python 3.12 con evento SQS y batchItemFailures:</strong></p>
+<pre><code class="language-python"># app.py — Python 3.12
+import json
+import os
+import boto3
+
+# Init code: se ejecuta una vez por execution environment
+TABLE_NAME = os.environ['TABLE_NAME']
+dynamodb = boto3.resource('dynamodb')
+table = dynamodb.Table(TABLE_NAME)
+
+def lambda_handler(event, context):
+    batch_item_failures = []
+    for record in event['Records']:
+        message_id = record['messageId']
+        try:
+            body = json.loads(record['body'])
+            print(f"processing order {body['orderId']}")
+            table.put_item(Item=body)
+        except Exception as e:
+            print(f"failed {message_id}: {e}")
+            batch_item_failures.append({'itemIdentifier': message_id})
+    return {'batchItemFailures': batch_item_failures}</code></pre>
+
+        <p><strong>3. Definición SAM con variables de entorno y permisos:</strong></p>
+<pre><code class="language-yaml">AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    MemorySize: 256
+    Timeout: 10
+    Architectures: [arm64]
+    Environment:
+      Variables:
+        LOG_LEVEL: info
+
+Resources:
+  MyTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  MyFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: index.handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref MyTable
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref MyTable
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            Path: /hello
+            Method: get</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>APIs REST/HTTP</strong>: API Gateway + Lambda + DynamoDB es el trío clásico.</li>
+          <li><strong>Procesamiento de imágenes</strong>: upload a S3 dispara Lambda que redimensiona/comprime.</li>
+          <li><strong>ETL ligero</strong>: transformar CSV/JSON, migrar datos entre servicios.</li>
+          <li><strong>Cron jobs</strong>: EventBridge Scheduler dispara Lambda periódica (limpieza de logs, reportes).</li>
+          <li><strong>Webhooks</strong>: recibir POST de Stripe, Twilio, GitHub y procesarlos.</li>
+          <li><strong>Chatbots</strong>: backend de Lex, Slack apps, Telegram bots.</li>
+          <li><strong>IoT</strong>: procesar mensajes MQTT desde AWS IoT Core.</li>
+          <li><strong>Custom auth</strong>: Lambda Authorizers en API Gateway.</li>
+          <li><strong>Data streaming</strong>: procesar records de Kinesis o DynamoDB Streams.</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>Mantené el package chico</strong>: usá esbuild/webpack para bundle, elimina devDependencies, tree-shaking agresivo.</li>
+          <li><strong>Reusá el init</strong>: creá los clients SDK <em>fuera</em> del handler, al top level del archivo. Se reutilizan en invocaciones warm y ahorrás tiempo y conexiones.</li>
+          <li><strong>Memory tuning con AWS Lambda Power Tuning</strong>: probá distintos tamaños de memoria y elegí el óptimo costo/latencia (a veces 1024 MB es más barato que 256).</li>
+          <li><strong>Structured logging JSON</strong>: usá <code>console.log(JSON.stringify({...}))</code> o Powertools for Lambda para logs parseables en CloudWatch Insights.</li>
+          <li><strong>No imprimas secretos ni datos sensibles</strong> en logs. Auditá con CloudWatch Logs Insights.</li>
+          <li><strong>Diseñá handlers idempotentes</strong>: en async, tu Lambda puede ser invocada más de una vez con el mismo evento.</li>
+          <li><strong>X-Ray o Powertools Tracer</strong> para tracing distribuido en producción.</li>
+          <li><strong>Least privilege en el rol de ejecución</strong>: nada de <code>AdministratorAccess</code>. Solo los permisos que la función necesita.</li>
+          <li><strong>Timeouts realistas</strong>: si tu operación normal es 1s, poné timeout en 5s, no en 30s.</li>
+          <li><strong>Provisioned Concurrency o SnapStart</strong> si la latencia p99 es crítica.</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Init pesado dentro del handler</div>
+          <p>Crear un <code>new DynamoDBClient()</code> o hacer <code>require('big-lib')</code> dentro del handler ejecuta ese código en <em>cada</em> invocación. Movelo al top-level del archivo.</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Asumir que /tmp es efímero por invocación</div>
+          <p>El directorio <code>/tmp</code> <em>persiste</em> entre invocaciones warm en el mismo execution environment. Si escribís temporales y no limpiás, pueden aparecer datos de un usuario anterior. Siempre generá paths únicos y limpiá al final.</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Payload superior a 6 MB en sync</div>
+          <p>El límite es duro. Si tu response puede ser grande, usá un <em>presigned URL</em> a S3: la Lambda sube el resultado a S3 y devuelve una URL, no el contenido.</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Timeouts irreales</div>
+          <p>Un timeout de 900s "por las dudas" hace que un bug de loop infinito te cueste 15 minutos de compute por invocación. Ajustá al p99 realista + margen.</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ No revisar getRemainingTimeInMillis</div>
+          <p>En operaciones largas, chequeá <code>context.getRemainingTimeInMillis()</code> antes de iterar. Si te quedan 200 ms, mejor guardá el checkpoint y terminá limpio en vez de que te corte AWS.</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Secretos en variables de entorno</div>
+          <p>Cualquiera con permiso <code>lambda:GetFunctionConfiguration</code> los ve. Usá Secrets Manager o Parameter Store SecureString.</p>
+        </div>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p><strong>Objetivo</strong>: crear un proyecto SAM con una Lambda "HelloWorld", invocarla en local y desplegarla a AWS. · <strong>Requisitos previos</strong>: AWS CLI configurada, SAM CLI instalada, Docker corriendo (para <code>sam local invoke</code>). · <strong>Duración estimada</strong>: 30 min.</p>
+        <ol class="steps">
+          <li>
+            <h4>Paso 1 — Instalar SAM CLI</h4>
+<pre><code class="language-bash"># macOS
+brew tap aws/tap
+brew install aws-sam-cli
+
+# Linux
+wget https://github.com/aws/aws-sam-cli/releases/latest/download/aws-sam-cli-linux-x86_64.zip
+unzip aws-sam-cli-linux-x86_64.zip -d sam-installation
+sudo ./sam-installation/install
+
+sam --version</code></pre>
+          </li>
+          <li>
+            <h4>Paso 2 — Inicializar un proyecto SAM</h4>
+<pre><code class="language-bash">sam init
+# 1 - AWS Quick Start Templates
+# 1 - Hello World Example
+# N - No a X-Ray por ahora
+# N - No a CloudWatch Application Insights
+# Y - Sí a structured logging (JSON)
+# nodejs20.x
+# zip
+# 1 - Hello World Example
+# Project name: awslh-hello
+
+cd awslh-hello
+ls -R</code></pre>
+          </li>
+          <li>
+            <h4>Paso 3 — Explorar la estructura</h4>
+            <p>El proyecto contiene <code>template.yaml</code> (definición SAM), <code>hello-world/app.mjs</code> (handler), y <code>events/event.json</code> (evento de prueba). Abrí <code>template.yaml</code> para ver la definición de la función y el trigger HttpApi.</p>
+          </li>
+          <li>
+            <h4>Paso 4 — Build local</h4>
+<pre><code class="language-bash">sam build
+# Prepara los artefactos en .aws-sam/build/</code></pre>
+            <div class="callout callout--warning"><div class="callout__title">⚠️ Solución de errores</div><p>Si te dice "Docker not running": arrancá Docker Desktop o Colima antes. SAM lo necesita para replicar el runtime de Lambda en local.</p></div>
+          </li>
+          <li>
+            <h4>Paso 5 — Invocar en local</h4>
+<pre><code class="language-bash">sam local invoke HelloWorldFunction --event events/event.json
+
+# Deberías ver la respuesta JSON con statusCode: 200 y el body con "hello world"</code></pre>
+          </li>
+          <li>
+            <h4>Paso 6 — Levantar la API en local</h4>
+<pre><code class="language-bash">sam local start-api
+# En otra terminal:
+curl http://localhost:3000/hello</code></pre>
+          </li>
+          <li>
+            <h4>Paso 7 — Desplegar a AWS</h4>
+<pre><code class="language-bash">sam deploy --guided
+# Stack name: awslh-hello
+# Region: us-east-1
+# Confirm changes: Y
+# Allow SAM CLI IAM role creation: Y
+# HelloWorldFunction may not have authorization defined: Y
+# Save arguments to samconfig.toml: Y
+
+# Al terminar, te da la URL de la API</code></pre>
+          </li>
+          <li>
+            <h4>Paso 8 — Probar el endpoint público y ver logs</h4>
+<pre><code class="language-bash">API_URL=$(aws cloudformation describe-stacks --stack-name awslh-hello \
+  --query 'Stacks[0].Outputs[?OutputKey==`HelloWorldApi`].OutputValue' --output text)
+curl $API_URL
+
+# Ver logs en tiempo real
+sam logs -n HelloWorldFunction --stack-name awslh-hello --tail</code></pre>
+          </li>
+          <li>
+            <h4>Paso 9 — Limpiar</h4>
+<pre><code class="language-bash">sam delete --stack-name awslh-hello --no-prompts</code></pre>
+          </li>
+        </ol>
+        <div class="callout callout--success"><div class="callout__title">✅ Resultado esperado</div><p>Un proyecto SAM local, invocable con <code>sam local invoke</code> y desplegado con éxito a AWS. Sabés cómo hacer el ciclo edit → build → local test → deploy → logs.</p></div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="1">
+          <p class="quiz__question">Cuando API Gateway HTTP API v2 invoca una Lambda, el evento que recibe el handler es…</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Un string plano con el body del request.</button></li>
+            <li><button class="quiz__option">Un JSON estructurado con version, routeKey, headers, queryStringParameters, body y requestContext.</button></li>
+            <li><button class="quiz__option">Un buffer binario que hay que decodificar.</button></li>
+            <li><button class="quiz__option">Un XML con el schema SOAP del request.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Exacto. HTTP API v2 pasa un evento JSON con todos los campos del request estructurados. Nunca es un string plano ni un buffer." data-feedback-wrong="Repasá la sección Event, Context y Response — el shape para API Gateway HTTP API v2 está detallado."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>Lambda ejecuta código en <strong>microVMs Firecracker</strong>, con pricing por requests + GB-segundo.</li>
+            <li>El <strong>handler</strong> es <code>archivo.función</code> y recibe <code>event</code> + <code>context</code>.</li>
+            <li>El shape del <code>event</code> depende del <strong>trigger</strong>: API Gateway, S3, SQS, EventBridge, etc.</li>
+            <li>Init code al top-level = <strong>reuso en warm</strong>; adentro del handler = penalización en cada invocación.</li>
+            <li>Env vars sí, secretos en env vars no: usá Secrets Manager o Parameter Store.</li>
+            <li>Provisioned Concurrency y SnapStart mitigan cold starts en workloads latency-sensitive.</li>
+            <li>Timeouts realistas + idempotencia + observabilidad = producción sana.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="04-sync-vs-async.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">Sync vs Async</span>
+          </a>
+          <a href="06-docker.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">Docker</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

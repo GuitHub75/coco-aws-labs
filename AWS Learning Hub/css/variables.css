@@ -1,0 +1,133 @@
+/* ==========================================================================
+   AWS Learning Hub — Design Tokens
+   Centralized CSS custom properties for theming, spacing, typography.
+   Change values here to re-skin the entire platform.
+   ========================================================================== */
+
+:root {
+  /* Brand — AWS inspired */
+  --aws-orange: #ff9900;
+  --aws-orange-dark: #ec7211;
+  --aws-navy: #232f3e;
+  --aws-navy-dark: #161e2d;
+  --aws-blue: #146eb4;
+  --aws-teal: #00a1c9;
+
+  /* Semantic colors */
+  --color-success: #1b8f2c;
+  --color-warning: #d97706;
+  --color-danger:  #d13212;
+  --color-info:    #146eb4;
+
+  /* Light theme (default) */
+  --bg-body:        #f8f9fb;
+  --bg-surface:     #ffffff;
+  --bg-elevated:    #ffffff;
+  --bg-subtle:      #eef2f6;
+  --bg-code:        #f4f6f8;
+  --bg-inline-code: #eef2f6;
+
+  --text-primary:   #16191f;
+  --text-secondary: #414d5c;
+  --text-muted:     #687078;
+  --text-inverse:   #ffffff;
+  --text-link:      #146eb4;
+  --text-link-hover:#0f5c99;
+
+  --border-color:   #d5dbdb;
+  --border-strong:  #b0b7bd;
+  --border-focus:   var(--aws-orange);
+
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,0.12);
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', Menlo, Monaco, Consolas, monospace;
+
+  --fs-xs:   0.75rem;
+  --fs-sm:   0.875rem;
+  --fs-base: 1rem;
+  --fs-md:   1.125rem;
+  --fs-lg:   1.25rem;
+  --fs-xl:   1.5rem;
+  --fs-2xl:  2rem;
+  --fs-3xl:  2.5rem;
+  --fs-4xl:  3rem;
+
+  --lh-tight: 1.25;
+  --lh-base:  1.6;
+  --lh-loose: 1.8;
+
+  /* Spacing scale (4pt grid) */
+  --sp-1:  0.25rem;
+  --sp-2:  0.5rem;
+  --sp-3:  0.75rem;
+  --sp-4:  1rem;
+  --sp-5:  1.25rem;
+  --sp-6:  1.5rem;
+  --sp-8:  2rem;
+  --sp-10: 2.5rem;
+  --sp-12: 3rem;
+  --sp-16: 4rem;
+  --sp-20: 5rem;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* Layout */
+  --sidebar-width: 280px;
+  --topbar-height: 64px;
+  --content-max:   960px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 400ms;
+
+  /* Z-index scale */
+  --z-base: 1;
+  --z-sticky: 100;
+  --z-drawer: 200;
+  --z-modal: 300;
+  --z-toast: 400;
+}
+
+/* Dark theme overrides */
+[data-theme='dark'] {
+  --bg-body:        #0f1419;
+  --bg-surface:     #161e2d;
+  --bg-elevated:    #1c2536;
+  --bg-subtle:      #202a3c;
+  --bg-code:        #0d1117;
+  --bg-inline-code: #232f3e;
+
+  --text-primary:   #f2f4f7;
+  --text-secondary: #c6cdd4;
+  --text-muted:     #8b95a3;
+  --text-inverse:   #16191f;
+  --text-link:      #4fc3f7;
+  --text-link-hover:#8ed6fb;
+
+  --border-color:   #2c3648;
+  --border-strong:  #3b4a63;
+
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.4);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>11. IAM · AWS Learning Hub</title>
+  <meta name="description" content="Identity and Access Management en AWS: usuarios, grupos, roles, policies, principio de menor privilegio y buenas prácticas de seguridad." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:iam">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 11</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">11 · IAM</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">11</span>
+            <span>· ⏱ 40 min · 🎯 Intermedio</span>
+          </div>
+          <h1>IAM — Identity and Access Management</h1>
+          <p class="module-header__lead">IAM es la puerta de entrada a todo AWS. Un IAM mal configurado te lleva de "prototipo divertido" a "titular de noticias por leak de datos" en cuestión de horas. En este módulo entendemos usuarios, roles, policies y el principio de menor privilegio, la piedra angular de la seguridad en la nube.</p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">Seguridad</span>
+            <span class="tag tag--blue">Intermedio</span>
+            <span class="tag">Crítico</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p><strong>IAM (Identity and Access Management)</strong> es el servicio de AWS que controla <em>quién</em> puede hacer <em>qué</em> sobre <em>cuáles</em> recursos, y bajo <em>qué condiciones</em>. Es gratis, es global y es transversal: absolutamente toda llamada a la API de AWS pasa por IAM. Entenderlo bien es la diferencia entre una arquitectura segura y un incidente esperando a suceder.</p>
+
+        <p>El modelo se apoya en cuatro elementos: <strong>Principals</strong> (quién hace la llamada), <strong>Actions</strong> (qué operación quiere ejecutar, como <code>s3:GetObject</code>), <strong>Resources</strong> (sobre qué ARN se aplica) y <strong>Conditions</strong> (contexto: IP origen, hora, MFA, tag). Cada request se evalúa contra las policies asociadas al principal siguiendo una lógica clara: <strong>explicit deny &gt; explicit allow &gt; implicit deny</strong>. Si no hay ningún <em>Allow</em> explícito, la respuesta es <em>Deny</em> por defecto.</p>
+
+        <p>El pilar filosófico es el <strong>principio de menor privilegio</strong> (<em>least privilege</em>): dar únicamente los permisos estrictamente necesarios para cumplir una tarea, y ninguno más. Este principio parece obvio pero es difícil de aplicar en la práctica; requiere pensar los <em>access patterns</em> antes de crear la policy y revisarla periódicamente cuando el sistema evoluciona.</p>
+
+        <h3 id="users">IAM Users y Groups</h3>
+        <p>Un <strong>IAM User</strong> representa una identidad permanente con <strong>credenciales fijas</strong>: password para la consola web y/o Access Key + Secret Access Key para la CLI/SDK. Las credenciales viven mientras el usuario exista y no rotes las claves. Están pensados para <em>personas</em> (desarrolladoras, administradoras) o, históricamente, para sistemas externos que no pueden asumir roles. Hoy en día se recomienda evitar users para servicios: preferí roles o AWS SSO/Identity Center.</p>
+
+        <p>Un <strong>Group</strong> es simplemente un contenedor de users. No tiene credenciales propias; sirve para adjuntar policies a un conjunto de identidades ("Developers", "Admins", "ReadOnly") y mantener la gestión escalable. Cuando cambian los permisos de un rol organizacional, actualizás el grupo y todos los users heredan el cambio.</p>
+
+        <h3 id="roles">IAM Roles</h3>
+        <p>Un <strong>Role</strong> es una identidad <strong>temporal</strong>. No tiene password ni Access Key permanente: quien lo asume recibe credenciales de corta duración (típicamente 15 minutos a 12 horas) generadas por <strong>STS (Security Token Service)</strong> mediante la operación <code>AssumeRole</code>. Los roles son la forma <em>correcta</em> de otorgar permisos a servicios AWS (Lambda, EC2, ECS) y a usuarios federados desde otros IdPs (Google, Okta, Active Directory).</p>
+
+        <p>Un rol tiene dos policies asociadas: la <strong>Trust Policy</strong> (quién puede asumirlo, por ejemplo <code>lambda.amazonaws.com</code>) y la <strong>Permissions Policy</strong> (qué puede hacer una vez asumido). Los roles habilitan patrones potentes como <em>cross-account access</em> (una cuenta asume un rol en otra cuenta) o federación empresarial (SAML/OIDC), sin necesidad de crear users en cada cuenta.</p>
+
+        <h3 id="policies">Policies</h3>
+        <p>Una <strong>Policy</strong> es un documento JSON que enumera permisos. Su estructura básica es:</p>
+        <ul>
+          <li><code>Version</code>: siempre <code>"2012-10-17"</code>, la versión del lenguaje.</li>
+          <li><code>Statement</code>: array de reglas. Cada statement tiene <code>Effect</code> (Allow/Deny), <code>Action</code> (una o más operaciones, ej. <code>s3:GetObject</code>), <code>Resource</code> (ARN o wildcard) y opcionalmente <code>Condition</code> y <code>Principal</code>.</li>
+        </ul>
+        <p>Existen dos formatos: <strong>Managed Policies</strong> (independientes, reutilizables, versionadas, hasta 6144 chars) e <strong>Inline Policies</strong> (embebidas en un user/group/role, se borran cuando este se borra). Preferí managed policies siempre que puedas: son auditables y reusables. Además, AWS ofrece cientos de policies gestionadas por AWS (como <code>AmazonS3ReadOnlyAccess</code>) útiles como punto de partida, aunque suelen ser más amplias de lo estrictamente necesario.</p>
+
+        <p>Un detalle clave: los <strong>explicit deny</strong> ganan siempre. Podés tener un usuario en un grupo con <code>Allow s3:*</code>, pero si su user tiene una policy con <code>Deny s3:DeleteBucket</code>, no puede borrar buckets. Este mecanismo se usa para <strong>permission boundaries</strong> y SCPs (Service Control Policies) en Organizations, que limitan el "techo" de lo que un principal puede hacer aunque tenga policies más amplias.</p>
+
+        <p>Finalmente, hay policies <em>identity-based</em> (adjuntas al principal) y <em>resource-based</em> (adjuntas al recurso, como un bucket policy o una queue policy). Las resource-based llevan un <code>Principal</code> explícito porque describen quién puede acceder a ese recurso desde fuera.</p>
+
+        <h3>Federation</h3>
+        <p>En organizaciones profesionales no se crean IAM users a mano: se usa <strong>AWS IAM Identity Center</strong> (antes AWS SSO) o federación SAML/OIDC contra el IdP corporativo. El usuario se autentica con su cuenta de Google Workspace/Okta/Azure AD, y AWS le entrega credenciales temporales asumiendo un rol. Ventaja: cuando alguien se va de la empresa, se desactiva su cuenta en un solo lugar. Cero credenciales perdidas.</p>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy">
+          <span class="analogy__label">Analogía cotidiana</span>
+          <p>Pensá en IAM como el <strong>llavero de un edificio corporativo</strong>. Cada <em>llave</em> (policy) abre una puerta específica: la sala de reuniones, el depósito, la caja fuerte. Los <strong>empleados</strong> (users) tienen un llavero personal con las llaves que necesitan para su trabajo diario. Los <strong>equipos</strong> (groups) comparten llaveros: todos en "Finanzas" tienen las mismas llaves. Y los <strong>proveedores externos</strong> (roles) no reciben llaves permanentes: en la recepción les dan una tarjeta temporal (STS token) que expira a las 8 horas y solo abre las puertas que negociaron. El principio de menor privilegio es no darle a la persona de limpieza la llave de la caja fuerte "por si algún día la necesita".</p>
+        </div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+flowchart LR
+    subgraph Humanos
+      U[IAM User: Ana]
+      G[Group: Developers]
+    end
+    U -->|miembro de| G
+    G -->|policy attached| P1[Policy: DeveloperAccess]
+
+    subgraph Servicios
+      L[Lambda Function]
+      R[IAM Role: LambdaExecRole]
+    end
+    L -->|assumes via STS| R
+    R -->|policy attached| P2[Policy: S3ReadPolicy]
+    P2 -->|Allow s3:GetObject| S3[(S3 Bucket)]
+
+    style U fill:#fef3c7,stroke:#f59e0b
+    style R fill:#dbeafe,stroke:#3b82f6
+    style P1 fill:#e0e7ff
+    style P2 fill:#e0e7ff
+          </div>
+          <div class="diagram__caption">Fig. 1 — Ana (persona) usa credenciales permanentes vía Group; Lambda (servicio) asume un Role temporal vía STS. Ambos caminos terminan en una Policy que autoriza acciones sobre recursos.</div>
+        </div>
+        <p>El diagrama muestra los dos caminos típicos de autorización. A la izquierda, una identidad humana (Ana) hereda permisos del grupo <em>Developers</em>. A la derecha, un servicio (Lambda) no tiene credenciales propias: cada vez que se ejecuta, asume el rol <em>LambdaExecRole</em> y recibe credenciales temporales de STS. Los dos flujos evalúan una policy JSON que autoriza (o niega) la acción sobre el recurso final —en este caso, un bucket S3—.</p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+
+        <p>Una policy IAM típica para permitir lectura y escritura sobre objetos de un bucket específico, restringida a una región:</p>
+        <pre><code class="language-json">{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::mi-bucket/*",
+      "Condition": {
+        "StringEquals": { "aws:RequestedRegion": "us-east-1" }
+      }
+    }
+  ]
+}
+</code></pre>
+
+        <p>En SAM, en lugar de escribir JSON crudo, aprovechá las <strong>SAM Policy Templates</strong>, que generan policies limitadas al recurso justo:</p>
+        <pre><code class="language-yaml">MyFn:
+  Type: AWS::Serverless::Function
+  Properties:
+    CodeUri: src/
+    Handler: index.handler
+    Runtime: nodejs20.x
+    Policies:
+      - S3ReadPolicy:
+          BucketName: !Ref MyBucket
+      - DynamoDBCrudPolicy:
+          TableName: !Ref MyTable
+</code></pre>
+
+        <p>Una trust policy que permite a Lambda asumir un rol:</p>
+        <pre><code class="language-json">{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "lambda.amazonaws.com" },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+</code></pre>
+
+        <p>Y un ejemplo de policy con MFA obligatoria para operaciones sensibles:</p>
+        <pre><code class="language-json">{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Deny",
+      "Action": ["iam:*", "ec2:TerminateInstances"],
+      "Resource": "*",
+      "Condition": {
+        "BoolIfExists": { "aws:MultiFactorAuthPresent": "false" }
+      }
+    }
+  ]
+}
+</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>Separación dev / staging / prod:</strong> cuentas AWS separadas por ambiente, cada una con sus roles. Un dev no puede tocar prod ni por accidente.</li>
+          <li><strong>Service roles para pipelines:</strong> CodeBuild/GitHub Actions asumen un rol específico con permisos limitados (solo deploy en un stack CFN).</li>
+          <li><strong>Cross-account access:</strong> tu cuenta de logging centralizada permite que otras cuentas escriban en su bucket, sin compartir credenciales.</li>
+          <li><strong>Single Sign-On empresarial:</strong> los empleados entran con su cuenta corporativa; al irse de la empresa pierden acceso automáticamente.</li>
+          <li><strong>Cuentas por equipo:</strong> cada equipo tiene su cuenta AWS en una Organization, con SCPs que evitan que gasten en servicios prohibidos (por ejemplo, minería de cripto).</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>Least privilege siempre:</strong> arrancá con "nada" y agregá permisos cuando el logs lo demande. Nunca al revés.</li>
+          <li><strong>Cero keys en repos:</strong> usá AWS Secrets Manager, Parameter Store o —mejor— roles. Herramientas como <code>git-secrets</code> o <code>trufflehog</code> escanean commits.</li>
+          <li><strong>MFA para humanos:</strong> obligatorio para consola. Ideal también para operaciones sensibles por CLI.</li>
+          <li><strong>Access Analyzer:</strong> AWS ofrece esta herramienta gratis; detecta policies demasiado abiertas y accesos cross-account no intencionales.</li>
+          <li><strong>Permissions Boundaries:</strong> definí un "techo" para los roles que crean otros roles (útil para delegar creación de roles sin escalada de privilegios).</li>
+          <li><strong>Root account bloqueado:</strong> activá MFA hardware, guardá las credenciales en caja fuerte y no lo uses nunca para operar. Solo para tareas que exigen root (cerrar la cuenta, cambiar el plan de soporte).</li>
+          <li><strong>Rotación de keys:</strong> si tenés Access Keys de user, rotalas cada 90 días. Mejor: eliminarlas y pasarte a roles.</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <ul>
+          <li><strong>Policy con <code>"Action": "*"</code> y <code>"Resource": "*"</code>:</strong> básicamente "sos admin de todo". Solo tiene sentido para el rol de administrador humano, y aún así con MFA obligatoria.</li>
+          <li><strong>Olvidar <code>Condition</code>:</strong> permitir <code>s3:GetObject</code> sin restringir región o VPC habilita filtraciones desde ubicaciones no controladas.</li>
+          <li><strong>Guardar credenciales en Git:</strong> el error histórico. Bots automáticos scrapean GitHub cada minuto buscando Access Keys; en horas te minan cripto y te dejan una factura de USD 30.000.</li>
+          <li><strong>Compartir un solo user entre varias personas:</strong> imposible auditar quién hizo qué. Un user por persona, siempre.</li>
+          <li><strong>Usar la cuenta root día a día:</strong> catastrófico si se compromete. Creá un IAM user con permisos de admin y guardá root en la caja fuerte.</li>
+          <li><strong>No rotar credenciales:</strong> Access Keys de hace tres años en un ex-empleado son el vector típico de incidentes.</li>
+        </ul>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p><strong>Objetivo:</strong> crear un IAM user de solo lectura sobre S3, generar credenciales y verificar que efectivamente no puede crear buckets. <strong>Requisitos previos:</strong> AWS CLI instalada y una cuenta con permisos de admin. <strong>Duración:</strong> ~15 min.</p>
+        <ol class="steps">
+          <li>
+            <h4>Paso 1 - Crear el user</h4>
+            <p>Creamos un user llamado <code>lector-s3</code>:</p>
+            <pre><code class="language-bash">aws iam create-user --user-name lector-s3</code></pre>
+          </li>
+          <li>
+            <h4>Paso 2 - Adjuntar la managed policy de solo lectura</h4>
+            <p>Le damos <code>AmazonS3ReadOnlyAccess</code>:</p>
+            <pre><code class="language-bash">aws iam attach-user-policy \
+  --user-name lector-s3 \
+  --policy-arn arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess</code></pre>
+          </li>
+          <li>
+            <h4>Paso 3 - Generar Access Keys</h4>
+            <p>Guardá la salida en un lugar seguro; el SecretAccessKey se muestra una sola vez:</p>
+            <pre><code class="language-bash">aws iam create-access-key --user-name lector-s3</code></pre>
+          </li>
+          <li>
+            <h4>Paso 4 - Configurar un profile local</h4>
+            <p>Configuramos las credenciales como perfil <code>readonly</code>:</p>
+            <pre><code class="language-bash">aws configure --profile readonly
+# Access Key ID: AKIA...
+# Secret Access Key: ...
+# Region: us-east-1
+# Output: json</code></pre>
+          </li>
+          <li>
+            <h4>Paso 5 - Probar que puede listar</h4>
+            <p>Este comando debe funcionar:</p>
+            <pre><code class="language-bash">aws s3 ls --profile readonly</code></pre>
+          </li>
+          <li>
+            <h4>Paso 6 - Probar que NO puede crear</h4>
+            <p>Este comando debe fallar con <em>AccessDenied</em>:</p>
+            <pre><code class="language-bash">aws s3 mb s3://intento-de-crear-bucket-$(date +%s) --profile readonly</code></pre>
+          </li>
+          <li>
+            <h4>Paso 7 - Limpieza</h4>
+            <p>Cuando termines, borrá keys, detach de policy y user:</p>
+            <pre><code class="language-bash">aws iam delete-access-key --user-name lector-s3 --access-key-id AKIA...
+aws iam detach-user-policy --user-name lector-s3 \
+  --policy-arn arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess
+aws iam delete-user --user-name lector-s3</code></pre>
+          </li>
+        </ol>
+        <div class="callout callout--success">
+          <div class="callout__title">✅ Resultado esperado</div>
+          <p>El comando <code>aws s3 ls</code> devuelve la lista de buckets, mientras que <code>aws s3 mb</code> falla con <em>An error occurred (AccessDenied) when calling the CreateBucket operation</em>. Acabás de comprobar en la práctica el principio de menor privilegio: solo lo autorizado se ejecuta.</p>
+        </div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="1">
+          <p class="quiz__question">¿Cuál de las siguientes afirmaciones describe correctamente la diferencia entre IAM Users y IAM Roles?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Los Users son solo para humanos y los Roles solo para servicios; nunca se cruzan.</button></li>
+            <li><button class="quiz__option">Los Users tienen credenciales permanentes (Access Key/password) y los Roles entregan credenciales temporales vía STS AssumeRole.</button></li>
+            <li><button class="quiz__option">Los Roles cuestan más por mes que los Users pero son más seguros.</button></li>
+            <li><button class="quiz__option">Los Users no pueden tener policies, solo los Roles.</button></li>
+          </ul>
+          <div class="quiz__feedback"
+               data-feedback-correct="¡Correcto! Un User tiene credenciales permanentes (Access Key/Secret o password), mientras que un Role no: quien lo asume recibe credenciales temporales de STS que expiran. Por eso los roles son la forma preferida para servicios y para federación."
+               data-feedback-wrong="Repasá la sección de Users vs Roles. La clave está en la duración de las credenciales: permanentes en Users, temporales en Roles."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>IAM controla <em>quién</em> hace <em>qué</em> sobre <em>cuáles</em> recursos y <em>bajo qué condiciones</em>.</li>
+            <li>Users = identidad permanente con credenciales fijas. Roles = identidad temporal vía STS.</li>
+            <li>Policies JSON con Version, Statement (Effect, Action, Resource, Condition). Explicit deny gana siempre.</li>
+            <li>Principio de menor privilegio: dar lo justo, revisar seguido, apoyarse en Access Analyzer.</li>
+            <li>Nunca hardcodees credenciales en código; usá roles (Lambda/EC2) o Secrets Manager.</li>
+            <li>Federation e IAM Identity Center son la forma moderna de gestionar humanos.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="10-api-gateway.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">API Gateway</span>
+          </a>
+          <a href="12-cloudwatch.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">CloudWatch</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

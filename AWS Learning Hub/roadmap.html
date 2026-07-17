@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Roadmap · AWS Learning Hub</title>
+  <meta name="description" content="Ruta de aprendizaje visual desde Cloud Computing hasta arquitecturas empresariales serverless." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="css/main.css" />
+  <script>
+    (function () {
+      var stored = localStorage.getItem('awslh:theme');
+      var theme = stored || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+</head>
+<body data-page="roadmap">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Roadmap</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs" aria-label="Migas">
+          <a href="index.html">Inicio</a><span class="sep"></span>
+          <span aria-current="page">Roadmap</span>
+        </nav>
+
+        <h1>🗺️ Roadmap de aprendizaje</h1>
+        <p class="hero__lead" style="color: var(--text-secondary);">
+          Este es el orden recomendado. Cada fase tiene un objetivo claro y desemboca en la siguiente.
+          Podés saltear módulos si ya los dominás, pero no salteés fases: los fundamentos son la base
+          de todo lo que viene después.
+        </p>
+
+        <div class="diagram">
+          <div class="mermaid">
+flowchart LR
+  A[Cloud Computing] --> B[AWS]
+  B --> C[Serverless]
+  C --> D[Sync vs Async]
+  D --> E[AWS Lambda]
+  E --> F[Docker]
+  F --> G[AWS SAM]
+  G --> H[CloudFormation]
+  H --> I[template.yaml]
+  I --> J[API Gateway]
+  J --> K[IAM]
+  K --> L[CloudWatch]
+  L --> M[Git]
+  M --> N[Deploy con SAM]
+  N --> O[DynamoDB]
+  O --> P[SQS]
+  P --> Q[SNS]
+  Q --> R[Cognito]
+  R --> S[EventBridge]
+  S --> T[Step Functions]
+  T --> U((Arquitectura<br/>empresarial))
+
+  classDef fund fill:#146eb4,color:#fff,stroke:#0f5c99;
+  classDef sls fill:#ff9900,color:#232f3e,stroke:#ec7211;
+  classDef iac fill:#00a1c9,color:#fff,stroke:#00879e;
+  classDef data fill:#1b8f2c,color:#fff,stroke:#136d1f;
+  classDef arch fill:#232f3e,color:#fff,stroke:#000;
+  class A,B,C,D fund
+  class E,F,G,J sls
+  class H,I,N iac
+  class K,L,M,O,P,Q,R,S,T data
+  class U arch
+          </div>
+          <div class="diagram__caption">Fig. 1 — Ruta lineal recomendada. Colores por fase.</div>
+        </div>
+
+        <h2>Fases del aprendizaje</h2>
+
+        <ol class="roadmap" style="list-style: none; padding: 0;">
+          <li class="roadmap__step" data-step="1">
+            <div class="roadmap__phase">Fase 1 — Fundamentos</div>
+            <h3>Entender la nube y AWS</h3>
+            <p>Antes de escribir una línea de código, tenés que entender qué es la nube, por qué existe,
+            y cómo AWS la implementa. Sin este cimiento, todo lo demás son recetas sin contexto.</p>
+            <ul>
+              <li><a href="pages/01-cloud-computing.html">Módulo 01 — Cloud Computing</a></li>
+              <li><a href="pages/02-aws.html">Módulo 02 — AWS</a></li>
+              <li><a href="pages/03-serverless.html">Módulo 03 — Serverless</a></li>
+              <li><a href="pages/04-sync-vs-async.html">Módulo 04 — Sync vs Async</a></li>
+            </ul>
+            <p><strong>Al terminar:</strong> podés explicarle a alguien no técnico qué es la nube y cuándo conviene serverless.</p>
+          </li>
+
+          <li class="roadmap__step" data-step="2">
+            <div class="roadmap__phase">Fase 2 — Tu primera Lambda</div>
+            <h3>Escribir y ejecutar código serverless</h3>
+            <p>Acá empieza lo divertido: escribís código que corre en la nube sin gestionar servidores.
+            Docker aparece porque SAM lo usa para simular el entorno de Lambda localmente.</p>
+            <ul>
+              <li><a href="pages/05-lambda.html">Módulo 05 — AWS Lambda</a></li>
+              <li><a href="pages/06-docker.html">Módulo 06 — Docker</a></li>
+              <li><a href="pages/07-sam.html">Módulo 07 — AWS SAM</a></li>
+            </ul>
+            <p><strong>Al terminar:</strong> podés desarrollar y probar Lambdas en tu máquina.</p>
+          </li>
+
+          <li class="roadmap__step" data-step="3">
+            <div class="roadmap__phase">Fase 3 — Infraestructura como código</div>
+            <h3>Definir toda tu arquitectura en YAML</h3>
+            <p>CloudFormation es el motor. SAM es el atajo. template.yaml es donde vive tu app entera:
+            Lambdas, APIs, tablas, roles. Cero clicks en la consola.</p>
+            <ul>
+              <li><a href="pages/08-cloudformation.html">Módulo 08 — CloudFormation</a></li>
+              <li><a href="pages/09-template-yaml.html">Módulo 09 — template.yaml</a></li>
+              <li><a href="pages/10-api-gateway.html">Módulo 10 — API Gateway</a></li>
+            </ul>
+            <p><strong>Al terminar:</strong> podés versionar tu infraestructura como si fuera código.</p>
+          </li>
+
+          <li class="roadmap__step" data-step="4">
+            <div class="roadmap__phase">Fase 4 — Producción</div>
+            <h3>Seguridad, observabilidad, colaboración</h3>
+            <p>Un proyecto no está terminado hasta que tiene permisos correctos, logs, y flujo de deploy.
+            Esta fase separa un hobby de un sistema profesional.</p>
+            <ul>
+              <li><a href="pages/11-iam.html">Módulo 11 — IAM</a></li>
+              <li><a href="pages/12-cloudwatch.html">Módulo 12 — CloudWatch</a></li>
+              <li><a href="pages/13-git.html">Módulo 13 — Git</a></li>
+              <li><a href="pages/14-deploy-sam.html">Módulo 14 — Deploy con SAM</a></li>
+            </ul>
+            <p><strong>Al terminar:</strong> podés poner una API serverless en producción con logs y control de accesos.</p>
+          </li>
+
+          <li class="roadmap__step" data-step="5">
+            <div class="roadmap__phase">Fase 5 — Datos y mensajería</div>
+            <h3>Persistir estado y desacoplar servicios</h3>
+            <p>Lambda es sin estado. Todo lo que dura más que una invocación vive en otro servicio.
+            DynamoDB para datos; SQS/SNS/EventBridge para eventos.</p>
+            <ul>
+              <li><a href="pages/15-dynamodb.html">Módulo 15 — DynamoDB</a></li>
+              <li><a href="pages/16-sqs.html">Módulo 16 — SQS</a></li>
+              <li><a href="pages/17-sns.html">Módulo 17 — SNS</a></li>
+              <li><a href="pages/19-eventbridge.html">Módulo 19 — EventBridge</a></li>
+            </ul>
+            <p><strong>Al terminar:</strong> podés diseñar sistemas que no se caen cuando llega una avalancha de tráfico.</p>
+          </li>
+
+          <li class="roadmap__step" data-step="6">
+            <div class="roadmap__phase">Fase 6 — Arquitecturas empresariales</div>
+            <h3>Autenticación y orquestación de workflows</h3>
+            <p>Aquí junto todo: usuarios reales autenticados con Cognito, y procesos multi-paso
+            orquestados con Step Functions.</p>
+            <ul>
+              <li><a href="pages/18-cognito.html">Módulo 18 — Cognito</a></li>
+              <li><a href="pages/20-step-functions.html">Módulo 20 — Step Functions</a></li>
+            </ul>
+            <p><strong>Al terminar:</strong> podés diseñar una app SaaS serverless multi-tenant.</p>
+          </li>
+        </ol>
+
+        <h2>Arquitectura de referencia final</h2>
+        <p>Al completar el curso, deberías poder diseñar y construir esto:</p>
+
+        <div class="diagram">
+          <div class="mermaid">
+flowchart LR
+  U[Usuario<br/>Web / Mobile] -->|HTTPS| CG[Cognito<br/>User Pool]
+  U -->|JWT| AG[API Gateway<br/>HTTP API]
+  AG --> LA[Lambda<br/>API handlers]
+  LA --> DB[(DynamoDB)]
+  LA -->|producir| SNS[SNS Topic]
+  SNS --> Q1[SQS<br/>emails]
+  SNS --> Q2[SQS<br/>analytics]
+  Q1 --> LE[Lambda<br/>email sender]
+  Q2 --> LAn[Lambda<br/>analytics]
+  LA -.evento.-> EB[EventBridge]
+  EB --> SF[Step Functions<br/>onboarding]
+  SF --> LO1[Lambda 1]
+  SF --> LO2[Lambda 2]
+  SF --> LO3[Lambda 3]
+  LA -->|logs/metrics| CW[CloudWatch]
+  LE --> CW
+  LO1 --> CW
+          </div>
+          <div class="diagram__caption">Fig. 2 — Arquitectura serverless empresarial de referencia.</div>
+        </div>
+
+        <div class="callout callout--tip">
+          <div class="callout__title">💡 Cómo estudiar este curso</div>
+          <p>1) Leé el módulo entero primero (sin código). 2) Hacé el laboratorio. 3) Respondé el quiz.
+          4) Volvé al módulo si algo no cerró. La repetición espaciada es más efectiva que leer todo de una.</p>
+        </div>
+
+        <nav class="module-nav">
+          <a href="index.html">
+            <span class="module-nav__label">← Volver</span>
+            <span class="module-nav__title">Inicio</span>
+          </a>
+          <a href="pages/01-cloud-computing.html" class="next">
+            <span class="module-nav__label">Empezar →</span>
+            <span class="module-nav__title">Módulo 01 · Cloud Computing</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="js/search-index.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/partials.js"></script>
+  <script src="js/sidebar.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/mermaid-init.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

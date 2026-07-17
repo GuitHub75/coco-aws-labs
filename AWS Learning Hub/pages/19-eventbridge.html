@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>19. EventBridge · AWS Learning Hub</title>
+  <meta name="description" content="Amazon EventBridge: bus de eventos gestionado, rules con event pattern matching, buses custom, schedule rules y arquitecturas event-driven." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:eventbridge">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 19</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">19 · EventBridge</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">19</span>
+            <span>· ⏱ 30 min · 🎯 Avanzado</span>
+          </div>
+          <h1>Amazon EventBridge</h1>
+          <p class="module-header__lead">EventBridge es la evolución de CloudWatch Events y el bus de eventos oficial de AWS para arquitecturas event-driven. Con event pattern matching declarativo, buses custom, integraciones con SaaS externos y schedules cron, es la pieza que reemplaza cientos de líneas de "if evento == X entonces llamar Y" con una regla JSON.</p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">Eventos</span>
+            <span class="tag tag--blue">Avanzado</span>
+            <span class="tag">Event-driven</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p><strong>Amazon EventBridge</strong> es un servicio de bus de eventos serverless. Los productores publican eventos en un <strong>event bus</strong>, y las <strong>rules</strong> —con event pattern matching declarativo— deciden qué <strong>targets</strong> reciben cada evento. Es la evolución de CloudWatch Events; de hecho, cualquier CloudWatch Event rule vieja aparece hoy como una rule del <em>default bus</em>.</p>
+
+        <h3>Tres tipos de buses</h3>
+        <ul>
+          <li><strong>Default bus</strong>: recibe eventos de servicios AWS (EC2 state changes, S3 uploads con notifications on, CodePipeline, etc.). Uno por cuenta/región.</li>
+          <li><strong>Custom bus</strong>: el que creás vos para publicar eventos de tu propia aplicación (<code>myapp.orders</code>, <code>myapp.users</code>). Es el que se usa en arquitecturas event-driven.</li>
+          <li><strong>Partner event bus</strong>: buses gestionados que reciben eventos de SaaS third-party (Datadog, Zendesk, Auth0, Shopify, etc.). Los eventos llegan sin que vos escribas ningún webhook.</li>
+        </ul>
+
+        <h3>Estructura de un evento</h3>
+        <p>Un evento en EventBridge sigue este esquema estándar:</p>
+<pre><code class="language-json">{
+  "version": "0",
+  "id": "6a7e8feb-b491-4cf7-a9f1-bf3703467718",
+  "detail-type": "OrderCreated",
+  "source": "myapp.orders",
+  "account": "111122223333",
+  "time": "2026-07-14T10:30:00Z",
+  "region": "us-east-1",
+  "resources": [],
+  "detail": {
+    "orderId": "O-1",
+    "amount": 2500,
+    "customer": { "email": "ana@example.com" }
+  }
+}
+</code></pre>
+        <p>Los campos que casi siempre vas a filtrar son <code>source</code>, <code>detail-type</code> y algo dentro de <code>detail</code>.</p>
+
+        <h3>Rules y event patterns</h3>
+        <p>Una <strong>rule</strong> tiene un <strong>event pattern</strong> (JSON) y una lista de hasta 5 targets. Cuando llega un evento al bus, EventBridge evalúa todos los patterns en paralelo (típicamente sub-milisegundo) y despacha el evento a los targets de las rules que matcheen. Los patterns soportan operadores potentes: <code>anything-but</code>, <code>prefix</code>, <code>numeric</code>, <code>exists</code>, <code>cidr</code>.</p>
+
+        <h3>Targets soportados</h3>
+        <p>Más de 30 destinos nativos: Lambda, SQS, SNS, Step Functions, ECS Task, Kinesis, Firehose, CodeBuild, EC2 (start/stop), Systems Manager Run Command, y <strong>API Destinations</strong> (endpoints HTTP externos con auth gestionada).</p>
+
+        <h3>Schedule rules</h3>
+        <p>EventBridge Scheduler (o schedule rules) reemplaza cron: <code>rate(5 minutes)</code> o <code>cron(0 12 * * ? *)</code>. Es la forma correcta de disparar Lambdas periódicas.</p>
+
+        <h3>Schema Registry</h3>
+        <p>EventBridge puede descubrir automáticamente el esquema de los eventos que fluyen por el bus y generar bindings (Java, Python, TypeScript, Go). Útil para arquitecturas con muchos servicios y contratos que evolucionan.</p>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy"><span class="analogy__label">Analogía cotidiana</span><p>Pensá en el sistema nervioso central de un cuerpo. Cualquier órgano puede emitir una señal (evento) y viaja por la médula (event bus) hasta el cerebro. Ahí hay reglas neuronales que deciden qué reacción disparar: si la señal es "dolor en la mano" (source=piel, detail-type=dolor), reflejo de retirar la mano; si es "temperatura baja", tiritar. Cada órgano publica sin saber quién va a reaccionar, y el cerebro (rules) puede sumar reacciones sin que la piel modifique su mensaje. Justo eso hacés en tu arquitectura con EventBridge.</p></div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+flowchart LR
+    subgraph Producers
+      A[myapp.orders<br/>Lambda]
+      B[AWS services<br/>S3, EC2, CodeDeploy]
+      C[SaaS partners<br/>Datadog, Zendesk]
+    end
+    A --&gt; BUS[Custom Event Bus]
+    B --&gt; DEF[Default Event Bus]
+    C --&gt; PAR[Partner Event Bus]
+    BUS --&gt; R1{Rule: OrderCreated<br/>amount &gt; 1000}
+    BUS --&gt; R2{Rule: UserSignedUp}
+    R1 --&gt; T1[Lambda<br/>high-value-flow]
+    R1 --&gt; T2[(SQS<br/>vip-notifications)]
+    R2 --&gt; T3[Step Function<br/>onboarding]
+          </div>
+          <div class="diagram__caption">Fig. 1 — Múltiples productores publican en distintos buses. Cada rule filtra por event pattern y despacha a sus targets.</div>
+        </div>
+        <p>Interpretación: agregar un nuevo consumer al evento "OrderCreated" es solo crear una nueva rule con el mismo pattern y un nuevo target. Los productores no se enteran.</p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+
+        <h3>SAM: custom bus + rule + Lambda target</h3>
+<pre><code class="language-yaml">MyBus:
+  Type: AWS::Events::EventBus
+  Properties:
+    Name: !Sub "${AWS::StackName}-events"
+
+HighValueOrderFn:
+  Type: AWS::Serverless::Function
+  Properties:
+    Runtime: python3.12
+    Handler: app.handle
+    Environment:
+      Variables:
+        BUS_NAME: !Ref MyBus
+
+OrderCreatedRule:
+  Type: AWS::Events::Rule
+  Properties:
+    EventBusName: !Ref MyBus
+    Description: "Órdenes de más de $1000"
+    EventPattern:
+      source: [ "myapp.orders" ]
+      detail-type: [ "OrderCreated" ]
+      detail:
+        amount: [ { numeric: [ "&gt;", 1000 ] } ]
+        currency: [ "USD", "EUR" ]
+    Targets:
+      - Arn: !GetAtt HighValueOrderFn.Arn
+        Id: HighValueOrderTarget
+
+InvokePerm:
+  Type: AWS::Lambda::Permission
+  Properties:
+    FunctionName: !Ref HighValueOrderFn
+    Action: lambda:InvokeFunction
+    Principal: events.amazonaws.com
+    SourceArn: !GetAtt OrderCreatedRule.Arn
+</code></pre>
+
+        <h3>Publisher (Node.js)</h3>
+<pre><code class="language-javascript">import { EventBridgeClient, PutEventsCommand } from "@aws-sdk/client-eventbridge";
+
+const eb = new EventBridgeClient({});
+
+const res = await eb.send(new PutEventsCommand({
+  Entries: [{
+    EventBusName: process.env.BUS_NAME,
+    Source: "myapp.orders",
+    DetailType: "OrderCreated",
+    Detail: JSON.stringify({
+      orderId: "O-1",
+      amount: 2500,
+      currency: "USD",
+      customer: { email: "ana@example.com" }
+    })
+  }]
+}));
+
+// res.FailedEntryCount &gt; 0 indica errores; siempre revisar
+if (res.FailedEntryCount) {
+  console.error("Fallaron eventos:", res.Entries);
+}
+</code></pre>
+
+        <h3>Schedule rule (cron)</h3>
+<pre><code class="language-yaml">DailyReportRule:
+  Type: AWS::Events::Rule
+  Properties:
+    ScheduleExpression: "cron(0 8 * * ? *)"   # 08:00 UTC todos los días
+    State: ENABLED
+    Targets:
+      - Arn: !GetAtt ReportFn.Arn
+        Id: ReportTarget
+</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>Arquitecturas event-driven puras</strong>: microservicios que se comunican solo por eventos, sin llamadas HTTP directas.</li>
+          <li><strong>Integración con SaaS</strong>: partner event sources te evitan escribir webhooks para Datadog, Zendesk, Auth0, Shopify.</li>
+          <li><strong>Reaccionar a eventos AWS</strong>: "cuando alguien apague una EC2, mandar Slack"; "cuando se suba un archivo a S3, disparar procesamiento".</li>
+          <li><strong>Scheduled tasks</strong>: reemplaza cron server-side. Cron expressions con timezone, retries y DLQ.</li>
+          <li><strong>Cross-account / cross-region</strong>: EventBridge puede replicar eventos entre cuentas o regiones, útil para arquitecturas multi-cuenta.</li>
+          <li><strong>Enrichment con API Destinations</strong>: llamar a un endpoint HTTP externo (con OAuth gestionado por EventBridge) como target de una rule.</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>Naming consistente</strong>: <code>Source</code> con formato <code>myapp.dominio</code> (<code>myapp.orders</code>, <code>myapp.billing</code>); <code>DetailType</code> en PascalCase (<code>OrderCreated</code>). Definí un contrato y respetalo.</li>
+          <li><strong>Versionar los schemas</strong>: agregá <code>version: "1.0"</code> dentro del detail. Los consumers pueden manejar múltiples versiones durante migraciones.</li>
+          <li><strong>DLQ en cada rule</strong>: <code>DeadLetterConfig</code> apunta a una SQS. Sin DLQ, si el target falla persistentemente, el evento se pierde tras los retries de EventBridge.</li>
+          <li><strong>Patterns específicos</strong>: filtrar por <code>source</code> + <code>detail-type</code> + campos de <code>detail</code>. Patterns muy amplios (solo por source) causan invocaciones spam.</li>
+          <li><strong>Un bus por bounded context</strong>: en DDD-terms, un bus por dominio de negocio. Separa permisos y facturación.</li>
+          <li><strong>Monitorear <code>FailedInvocations</code></strong>: alarma en CloudWatch si aparecen fallas al despachar.</li>
+          <li><strong>Idempotencia en los consumers</strong>: al ser at-least-once, un evento puede llegar duplicado. Los targets deben serlo (dedup key en DynamoDB).</li>
+          <li><strong>Usar EventBridge Pipes para transformaciones</strong>: si tenés que enriquecer o filtrar antes de un target, Pipes es más limpio que meter una Lambda "glue".</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <ul>
+          <li><strong>Patterns demasiado amplios</strong>: rule con solo <code>source: [myapp.orders]</code> matchea todo, spammea Lambda y factura de más.</li>
+          <li><strong>No configurar DLQ</strong>: si la Lambda target falla 5 veces, EventBridge tira el evento. Con DLQ podés reprocesar.</li>
+          <li><strong>Acoplar productores a consumidores</strong>: si el productor conoce los nombres de las Lambdas destino, no es event-driven, es RPC disfrazado. El productor solo publica; las rules deciden.</li>
+          <li><strong>Publicar payloads gigantes</strong>: el evento tiene un límite de 256 KB. Payloads más grandes → S3 + link (claim check pattern).</li>
+          <li><strong>Olvidar la Lambda Permission</strong>: si no le das permiso a <code>events.amazonaws.com</code> para invocar tu Lambda, la rule no dispara nada y silenciosamente ves 0 invocaciones.</li>
+          <li><strong>Confundir bus default con custom</strong>: publicar en el default bus con <code>Source: myapp.*</code> funciona, pero las rules del default también reciben eventos AWS: mezcla ruido con tu tráfico. Usá un custom bus.</li>
+        </ul>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p><strong>Objetivo:</strong> crear un custom event bus, una rule que matchea "OrderCreated" con amount &gt; 1000, y una Lambda target. Publicar eventos y verificar el ruteo. <strong>Requisitos:</strong> AWS CLI, SAM CLI. <strong>Duración:</strong> ~25 minutos.</p>
+        <ol class="steps">
+          <li><h4>Paso 1 - Template SAM</h4>
+            <p>Definí <code>MyBus</code>, <code>HighValueOrderFn</code>, <code>OrderCreatedRule</code> y la Lambda Permission (bloques YAML de arriba). El handler simplemente imprime el evento.</p>
+<pre><code class="language-python"># app.py
+import json
+def handle(event, context):
+    print("Evento recibido:", json.dumps(event))
+    return {"ok": True}</code></pre>
+          </li>
+          <li><h4>Paso 2 - Deploy</h4>
+<pre><code class="language-bash">sam build
+sam deploy --guided --stack-name eb-lab --capabilities CAPABILITY_IAM
+# guardá el BusName del output</code></pre>
+          </li>
+          <li><h4>Paso 3 - Publicar un evento que matchea</h4>
+<pre><code class="language-bash">BUS="eb-lab-events"
+
+aws events put-events --entries '[{
+  "EventBusName": "'$BUS'",
+  "Source": "myapp.orders",
+  "DetailType": "OrderCreated",
+  "Detail": "{\"orderId\":\"O-1\",\"amount\":2500,\"currency\":\"USD\"}"
+}]'</code></pre>
+          </li>
+          <li><h4>Paso 4 - Publicar un evento que NO matchea (amount bajo)</h4>
+<pre><code class="language-bash">aws events put-events --entries '[{
+  "EventBusName": "'$BUS'",
+  "Source": "myapp.orders",
+  "DetailType": "OrderCreated",
+  "Detail": "{\"orderId\":\"O-2\",\"amount\":50,\"currency\":\"USD\"}"
+}]'</code></pre>
+          </li>
+          <li><h4>Paso 5 - Ver los logs</h4>
+<pre><code class="language-bash">sam logs -n HighValueOrderFn --stack-name eb-lab --tail</code></pre>
+            <p>Solo el evento con <code>amount=2500</code> debería aparecer en los logs. El de 50 fue descartado por el pattern.</p>
+          </li>
+        </ol>
+        <div class="callout callout--success"><div class="callout__title">✅ Resultado esperado</div><p>El filtrado sucede en el bus, antes de invocar Lambda. Facturás una invocación (no dos). Agregar un nuevo consumer para "high value orders" es solo crear otra rule con el mismo pattern, sin tocar al productor.</p></div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="1">
+          <p class="quiz__question">Tu equipo quiere que la Lambda "invoicing" se ejecute solo cuando llegue un evento "OrderCreated" con <code>amount &gt; 1000</code>, ignorando los demás. ¿Qué componente de EventBridge implementa esa decisión?</p>
+          <ul class="quiz__options">
+            <li><span class="quiz__option">La Lambda tiene que filtrar en su primer if</span></li>
+            <li><button class="quiz__option">La rule, mediante event pattern matching con operador <code>numeric</code></button></li>
+            <li><button class="quiz__option">El event bus lo hace automáticamente por su nombre</button></li>
+            <li><button class="quiz__option">Se configura en el target, no en la rule</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Exacto. Las rules son las que deciden vía event pattern matching. Filtrar en la Lambda funcionaría, pero pagás invocaciones que descartás en el primer if." data-feedback-wrong="Las rules son el componente decisor en EventBridge. Un pattern con `detail.amount: [{ numeric: ['>', 1000] }]` filtra antes de invocar la Lambda, ahorrando plata y latencia."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>EventBridge es un bus de eventos serverless con event pattern matching declarativo.</li>
+            <li>Tres tipos de buses: default (AWS), custom (tu app), partner (SaaS).</li>
+            <li>Rules deciden qué evento va a qué target, con patterns JSON potentes.</li>
+            <li>Naming disciplinado (<code>Source</code>, <code>DetailType</code>) y DLQ en cada rule son no negociables.</li>
+            <li>Schedule rules reemplazan cron; API Destinations habilitan llamadas HTTP con auth gestionada.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="18-cognito.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">Cognito</span>
+          </a>
+          <a href="20-step-functions.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">Step Functions</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

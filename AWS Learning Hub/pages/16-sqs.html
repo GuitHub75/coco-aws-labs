@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>16. SQS · AWS Learning Hub</title>
+  <meta name="description" content="Amazon SQS: colas de mensajes gestionadas, tipos Standard y FIFO, visibility timeout, DLQ, batching y patrones de desacople para arquitecturas serverless." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:sqs">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 16</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">16 · SQS</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">16</span>
+            <span>· ⏱ 30 min · 🎯 Intermedio</span>
+          </div>
+          <h1>Amazon SQS</h1>
+          <p class="module-header__lead">La cola de mensajes gestionada más antigua de AWS (2006) sigue siendo la herramienta clave para desacoplar productores y consumidores, absorber picos de tráfico y construir arquitecturas resilientes. Si tu Lambda muere porque le llegan 10.000 requests de golpe, la respuesta casi siempre empieza con "meté una SQS en el medio".</p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">Mensajería</span>
+            <span class="tag tag--blue">Intermedio</span>
+            <span class="tag">Desacople</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p><strong>Amazon Simple Queue Service (SQS)</strong> es un servicio de colas de mensajes totalmente gestionado. Un productor deposita mensajes en la cola, uno o varios consumidores los leen (pull-based) y los procesan. AWS se encarga de la durabilidad (los mensajes se replican entre varias AZ), el escalado y la disponibilidad. Vos solo pagás por request y por transferencia de datos.</p>
+
+        <h3>Los dos tipos de cola</h3>
+        <p>SQS ofrece dos sabores muy distintos:</p>
+        <ul>
+          <li><strong>Standard</strong>: throughput prácticamente ilimitado (millones de mensajes por segundo). Entrega <em>at-least-once</em>: un mensaje puede llegar más de una vez, así que el consumidor debe ser <strong>idempotente</strong>. El orden es <em>best-effort</em>, no está garantizado. Es el default para el 90% de los casos.</li>
+          <li><strong>FIFO</strong>: orden garantizado y entrega <em>exactly-once</em>. Requiere dos atributos por mensaje: <code>MessageGroupId</code> (define qué mensajes deben ordenarse entre sí) y <code>MessageDeduplicationId</code> (para deduplicar en una ventana de 5 minutos). Límite de 300 tps sin batching, 3000 con batching. El nombre de la cola debe terminar en <code>.fifo</code>.</li>
+        </ul>
+
+        <h3>Conceptos clave</h3>
+        <p>Entender estos parámetros es la diferencia entre una cola que funciona y una que te deja mensajes duplicados en producción:</p>
+        <ul>
+          <li><strong>Message body</strong>: hasta 256 KB por mensaje. Si necesitás más, subí el payload a S3 y mandá la referencia (patrón <em>claim check</em>).</li>
+          <li><strong>Visibility timeout</strong>: cuando un consumidor lee un mensaje, este se vuelve invisible por N segundos (default 30, máximo 12 horas). Si el consumidor termina bien, lo borra con <code>DeleteMessage</code>. Si no lo borra a tiempo, el mensaje vuelve a estar visible y otro consumidor lo tomará. Regla: <em>visibility timeout &gt; tiempo máximo de procesamiento</em>.</li>
+          <li><strong>Delivery delay</strong>: retrasar la entrega de mensajes (0 a 15 minutos). Útil para retries programados.</li>
+          <li><strong>Message retention</strong>: cuánto tiempo se guarda un mensaje sin ser consumido (default 4 días, mínimo 60 segundos, máximo 14 días).</li>
+          <li><strong>Long polling</strong>: parametrizando <code>WaitTimeSeconds</code> (hasta 20), el receive espera a que llegue un mensaje en lugar de retornar vacío. Reduce costos y latencia. <em>Siempre usalo</em>.</li>
+          <li><strong>Dead Letter Queue (DLQ)</strong>: cola secundaria donde van los mensajes que fallaron tras <code>maxReceiveCount</code> intentos. Evita loops infinitos de "poison messages".</li>
+          <li><strong>Batching</strong>: <code>SendMessageBatch</code> y <code>DeleteMessageBatch</code> permiten hasta 10 mensajes por llamada, reduciendo costos hasta 10x.</li>
+        </ul>
+
+        <h3>Integración con Lambda</h3>
+        <p>Cuando configurás una cola SQS como <em>event source</em> de una Lambda, AWS se encarga del polling: leva batches de hasta 10 mensajes (o 10.000 en modo <em>batch window</em> con FIFO), invoca tu función y borra los mensajes exitosos automáticamente. Podés reportar fallas parciales devolviendo <code>batchItemFailures</code> con los IDs que fallaron: solo esos vuelven a la cola, los demás se borran.</p>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy"><span class="analogy__label">Analogía cotidiana</span><p>Pensá en la cola del banco. Los clientes (productores) llegan y sacan número (mandan mensaje). Un cajero (consumidor) atiende uno a la vez, en orden. Si el trámite es complicado, el cajero puede "consultar con el supervisor" (procesar) y mientras tanto el número queda como "atendiéndose" (visibility timeout). Si el cajero se cae y no completa el trámite, después de un rato el número vuelve a la cola para que otro cajero lo tome. Si un cliente vino tres veces con la misma queja imposible de resolver, lo mandan al mostrador de "casos especiales" (DLQ) para que no bloquee la fila.</p></div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+flowchart LR
+    P1[Producer 1<br/>API Gateway] --&gt; Q[(SQS Queue<br/>visibility=60s)]
+    P2[Producer 2<br/>Lambda] --&gt; Q
+    P3[Producer 3<br/>App backend] --&gt; Q
+    Q --&gt; C1[Consumer<br/>Lambda]
+    Q -.-|maxReceiveCount=3| DLQ[(DLQ<br/>retention=14d)]
+    C1 --&gt; DB[(DynamoDB)]
+    DLQ --&gt; Alarm[CloudWatch Alarm<br/>+ investigación manual]
+          </div>
+          <div class="diagram__caption">Fig. 1 — Múltiples productores publican en una cola SQS; una Lambda consumidora procesa mensajes. Los que fallan 3 veces terminan en la DLQ.</div>
+        </div>
+        <p>Interpretación: la cola actúa como <em>buffer</em>. Si los productores generan 5000 msg/s pero el consumer solo procesa 500, los mensajes se acumulan y se procesan a medida que Lambda escala. Nunca se pierde nada mientras la retention lo permita.</p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+
+        <h3>SAM: cola + DLQ + consumer</h3>
+<pre><code class="language-yaml">MyQueue:
+  Type: AWS::SQS::Queue
+  Properties:
+    QueueName: !Sub "${AWS::StackName}-jobs"
+    VisibilityTimeout: 60
+    MessageRetentionPeriod: 345600  # 4 días
+    ReceiveMessageWaitTimeSeconds: 20  # long polling
+    RedrivePolicy:
+      deadLetterTargetArn: !GetAtt MyDLQ.Arn
+      maxReceiveCount: 3
+
+MyDLQ:
+  Type: AWS::SQS::Queue
+  Properties:
+    QueueName: !Sub "${AWS::StackName}-jobs-dlq"
+    MessageRetentionPeriod: 1209600  # 14 días
+
+ConsumerFn:
+  Type: AWS::Serverless::Function
+  Properties:
+    Runtime: python3.12
+    Handler: app.lambda_handler
+    Timeout: 30
+    Events:
+      Q:
+        Type: SQS
+        Properties:
+          Queue: !GetAtt MyQueue.Arn
+          BatchSize: 10
+          FunctionResponseTypes: [ ReportBatchItemFailures ]
+</code></pre>
+
+        <h3>Producer (Node.js)</h3>
+<pre><code class="language-javascript">import { SQSClient, SendMessageCommand, SendMessageBatchCommand } from "@aws-sdk/client-sqs";
+
+const sqs = new SQSClient({});
+
+// Envío individual
+await sqs.send(new SendMessageCommand({
+  QueueUrl: process.env.QUEUE_URL,
+  MessageBody: JSON.stringify({ userId: 123, action: "welcome-email" }),
+  DelaySeconds: 0
+}));
+
+// Envío en batch (hasta 10, mucho más barato)
+await sqs.send(new SendMessageBatchCommand({
+  QueueUrl: process.env.QUEUE_URL,
+  Entries: users.map((u, i) =&gt; ({
+    Id: String(i),
+    MessageBody: JSON.stringify(u)
+  }))
+}));
+</code></pre>
+
+        <h3>Consumer (Python Lambda con reportes de fallo parcial)</h3>
+<pre><code class="language-python">import json
+import logging
+
+log = logging.getLogger()
+log.setLevel(logging.INFO)
+
+def lambda_handler(event, context):
+    failures = []
+    for r in event['Records']:
+        try:
+            body = json.loads(r['body'])
+            handle(body)
+        except Exception as e:
+            log.exception("failed msg %s", r['messageId'])
+            failures.append({'itemIdentifier': r['messageId']})
+    # Solo los IDs listados vuelven a la cola; el resto se borra
+    return {'batchItemFailures': failures}
+
+def handle(body):
+    # idempotencia: chequear si ya procesamos body['id']
+    ...
+</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>Desacoplar API de workers</strong>: tu API responde 202 Accepted rápido y encola el trabajo pesado (generación de PDF, envío de emails, procesamiento de imágenes).</li>
+          <li><strong>Buffer para picos de tráfico</strong>: un flash sale genera 20x el tráfico normal; SQS absorbe el pico y los consumers procesan a ritmo constante sin caer.</li>
+          <li><strong>Pipelines de ETL asincrónicos</strong>: cada etapa lee de una cola y escribe en la siguiente, con retries y DLQs independientes.</li>
+          <li><strong>Comunicación entre microservicios</strong>: en vez de HTTP directo (que acopla), mensajes en SQS mantienen los servicios independientes.</li>
+          <li><strong>Orquestación con SNS + SQS (fan-out)</strong>: SNS publica a múltiples colas SQS, cada una con su consumer especializado.</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>DLQ obligatoria</strong>: si no configurás DLQ, un mensaje envenenado va a loopar por siempre consumiendo Lambda y plata.</li>
+          <li><strong>Visibility timeout &gt; timeout de Lambda</strong>: si tu Lambda dura hasta 30s, la cola debe tener al menos 60s de visibility (típicamente 6x el timeout de Lambda para dar margen a reintentos).</li>
+          <li><strong>Long polling siempre</strong>: <code>ReceiveMessageWaitTimeSeconds: 20</code>. Reduce llamadas vacías y costos.</li>
+          <li><strong>Batching</strong>: <code>SendMessageBatch</code> y <code>BatchSize: 10</code> en el trigger de Lambda. 10x menos llamadas.</li>
+          <li><strong>Idempotencia en el consumer</strong>: incluso en FIFO puede haber duplicados en edge cases. Guardá el <code>messageId</code> procesado (DynamoDB con TTL).</li>
+          <li><strong>Reportar fallas parciales</strong>: usá <code>batchItemFailures</code> para no reprocesar mensajes que ya salieron bien.</li>
+          <li><strong>Encriptación en reposo</strong>: activá SSE con KMS si el mensaje contiene datos sensibles.</li>
+          <li><strong>Monitorear <code>ApproximateAgeOfOldestMessage</code></strong>: alarma en CloudWatch si supera un umbral (indica consumer atascado).</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <ul>
+          <li><strong>Visibility timeout muy corto</strong>: el mensaje reaparece mientras el consumer todavía lo procesa. Resultado: procesamiento duplicado y a veces resultados contradictorios.</li>
+          <li><strong>No configurar DLQ</strong>: mensajes envenenados (JSON malformado, IDs inexistentes) hacen loop infinito y facturan Lambda hasta que alguien lo detecta.</li>
+          <li><strong>Asumir orden en Standard</strong>: la doc dice "best-effort". Si necesitás orden estricto, usá FIFO. Punto.</li>
+          <li><strong>Message body demasiado grande</strong>: 256 KB es el límite duro. Para payloads mayores, S3 + referencia.</li>
+          <li><strong>Olvidar borrar el mensaje</strong>: si el consumer no llama <code>DeleteMessage</code> (o no reporta éxito en batch), el mensaje vuelve. Muy común en código legacy que llama SQS "a mano".</li>
+          <li><strong>FIFO con un solo MessageGroupId</strong>: si todos los mensajes usan el mismo group, el throughput queda serializado (300 tps). Distribuí los groups (ej: por user_id).</li>
+        </ul>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p><strong>Objetivo:</strong> desplegar una cola SQS con DLQ y una Lambda consumer, enviar mensajes y forzar un error para ver el flujo hacia la DLQ. <strong>Requisitos:</strong> AWS CLI, SAM CLI, cuenta AWS. <strong>Duración:</strong> ~20 minutos.</p>
+        <ol class="steps">
+          <li><h4>Paso 1 - Crear el proyecto SAM</h4>
+            <p>Iniciá un proyecto SAM vacío con Python 3.12.</p>
+<pre><code class="language-bash">sam init --runtime python3.12 --name sqs-lab --app-template hello-world --package-type Zip
+cd sqs-lab</code></pre>
+          </li>
+          <li><h4>Paso 2 - Definir la cola, la DLQ y la Lambda en template.yaml</h4>
+            <p>Reemplazá el contenido de <code>template.yaml</code> con la configuración de <code>MyQueue</code>, <code>MyDLQ</code> y <code>ConsumerFn</code> mostrada arriba. El handler de la Lambda debe estar en <code>hello_world/app.py</code>.</p>
+<pre><code class="language-python"># hello_world/app.py
+import json
+
+def lambda_handler(event, context):
+    failures = []
+    for r in event['Records']:
+        body = json.loads(r['body'])
+        print("procesando:", body)
+        if body.get("force_error"):
+            raise Exception("simulación de fallo")
+    return {'batchItemFailures': failures}</code></pre>
+          </li>
+          <li><h4>Paso 3 - Deploy</h4>
+<pre><code class="language-bash">sam build
+sam deploy --guided --stack-name sqs-lab --capabilities CAPABILITY_IAM</code></pre>
+            <p>Guardá el <code>QueueUrl</code> que aparece en los outputs (si no lo pusiste en <code>Outputs</code>, buscalo en la consola de SQS).</p>
+          </li>
+          <li><h4>Paso 4 - Enviar mensajes</h4>
+<pre><code class="language-bash">QUEUE_URL="https://sqs.us-east-1.amazonaws.com/1234/sqs-lab-jobs"
+
+# mensaje válido
+aws sqs send-message --queue-url $QUEUE_URL \
+  --message-body '{"userId": 42, "action": "welcome"}'
+
+# mensaje que fuerza error → irá a la DLQ tras 3 intentos
+aws sqs send-message --queue-url $QUEUE_URL \
+  --message-body '{"force_error": true}'</code></pre>
+          </li>
+          <li><h4>Paso 5 - Verificar en CloudWatch Logs y en la DLQ</h4>
+<pre><code class="language-bash">sam logs -n ConsumerFn --stack-name sqs-lab --tail
+
+# Verificar que el mensaje con error llegó a la DLQ
+aws sqs receive-message --queue-url https://sqs.us-east-1.amazonaws.com/1234/sqs-lab-jobs-dlq</code></pre>
+          </li>
+        </ol>
+        <div class="callout callout--success"><div class="callout__title">✅ Resultado esperado</div><p>Los mensajes válidos se procesan y desaparecen de la cola principal. El mensaje con <code>force_error</code> se reintenta 3 veces (visible en los logs) y termina en la DLQ. Desde ahí podés inspeccionarlo, corregir el bug del consumer y hacer <em>redrive</em> a la cola principal.</p></div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="1">
+          <p class="quiz__question">Tu Lambda procesa mensajes que tardan hasta 45 segundos y estás viendo duplicados en producción. ¿Cuál es el parámetro más probable a ajustar?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Message retention period</button></li>
+            <li><button class="quiz__option">Visibility timeout (subirlo a al menos 60-90s)</button></li>
+            <li><button class="quiz__option">Delivery delay</button></li>
+            <li><button class="quiz__option">MaxReceiveCount de la DLQ</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Exacto. Si el visibility timeout es menor al tiempo de procesamiento, el mensaje reaparece antes de que la Lambda termine y otro consumer lo toma. Se procesa dos veces." data-feedback-wrong="Los duplicados en Standard SQS casi siempre son por visibility timeout mal configurado. Regla: visibility &gt; tiempo máximo de procesamiento (idealmente 6x el timeout de Lambda)."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>SQS Standard: throughput ilimitado, at-least-once, orden best-effort. Es el default.</li>
+            <li>SQS FIFO: orden garantizado y exactly-once, pero 300/3000 tps y requiere <code>MessageGroupId</code> + <code>MessageDeduplicationId</code>.</li>
+            <li>Visibility timeout debe ser mayor al tiempo de procesamiento. Long polling siempre.</li>
+            <li>DLQ obligatoria: sin ella, mensajes envenenados hacen loop infinito.</li>
+            <li>Idempotencia en el consumer, batching y reportes de falla parcial son la tríada de un consumer productivo.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="15-dynamodb.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">DynamoDB</span>
+          </a>
+          <a href="17-sns.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">SNS</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

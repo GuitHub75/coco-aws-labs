@@ -1,0 +1,33 @@
+# --- Credenciales y secretos: NUNCA versionar ---
+.env
+.env.*
+*.env
+*.pem
+credentials
+aws-credentials*
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+
+# --- AWS SAM ---
+.aws-sam/
+
+# --- Elastic Beanstalk (artefactos locales del EB CLI) ---
+.elasticbeanstalk/*
+!.elasticbeanstalk/*.cfg.yml
+!.elasticbeanstalk/*.global.yml
+
+# --- Node (por si algún lab lo usa) ---
+node_modules/
+
+# --- SO / editor ---
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/

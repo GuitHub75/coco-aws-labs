@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>18. Cognito · AWS Learning Hub</title>
+  <meta name="description" content="Amazon Cognito: User Pools (directorio de usuarios con JWT), Identity Pools (credenciales AWS temporales), integración con API Gateway y patrones de autenticación federada." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:cognito">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 18</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">18 · Cognito</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">18</span>
+            <span>· ⏱ 35 min · 🎯 Avanzado</span>
+          </div>
+          <h1>Amazon Cognito</h1>
+          <p class="module-header__lead">La respuesta oficial de AWS a "no quiero implementar login, MFA, password reset, verificación de email y federación con Google desde cero". Cognito te resuelve autenticación y autorización con JWTs estándar, MFA, hosted UI y federación en unas pocas horas de trabajo. Es el servicio que separa un MVP de un producto que se puede vender.</p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">Autenticación</span>
+            <span class="tag tag--blue">Avanzado</span>
+            <span class="tag">Seguridad</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p><strong>Amazon Cognito</strong> son en realidad dos servicios muy diferentes que suelen confundirse. Entender la distinción entre ambos es la clave para dejar de sufrir con este servicio:</p>
+
+        <h3>User Pool: el directorio de usuarios</h3>
+        <p>Un <strong>User Pool</strong> es una base de datos de usuarios gestionada. Se encarga de:</p>
+        <ul>
+          <li><strong>Signup y signin</strong> con email/username + password.</li>
+          <li><strong>Verificación</strong> por email o SMS (con OTP).</li>
+          <li><strong>MFA</strong> (SMS o TOTP como Google Authenticator).</li>
+          <li><strong>Password reset</strong>, políticas de complejidad, bloqueo tras intentos fallidos.</li>
+          <li><strong>Federación</strong> con Google, Facebook, Apple, Amazon y proveedores SAML/OIDC.</li>
+          <li><strong>Hosted UI</strong>: login page personalizable ya lista.</li>
+          <li><strong>Triggers Lambda</strong>: Pre Sign-up, Post Confirmation, Pre Token Generation, etc.</li>
+        </ul>
+        <p>Tras un login exitoso, el User Pool emite <strong>tres JWTs</strong>:</p>
+        <ul>
+          <li><strong>ID Token</strong>: contiene información del usuario (email, custom claims). Se usa para autenticar en tu backend.</li>
+          <li><strong>Access Token</strong>: contiene scopes OAuth 2.0. Se usa para autorizar acceso a APIs.</li>
+          <li><strong>Refresh Token</strong>: sirve para renovar los otros dos sin re-loggear (vida por default 30 días).</li>
+        </ul>
+
+        <h3>Identity Pool: credenciales AWS temporales</h3>
+        <p>Un <strong>Identity Pool</strong> (a veces llamado "Cognito Federated Identities") es distinto: recibe un token (de un User Pool, de Google, Apple, etc.) y lo intercambia por <strong>credenciales AWS temporales</strong> vía STS (Security Token Service). Con esas credenciales tu app puede llamar directamente a S3, DynamoDB u otros servicios AWS desde el frontend, sin proxy.</p>
+
+        <h3>Cuándo usar cuál</h3>
+        <ul>
+          <li>Solo necesitás login y llamar a tu backend con JWT: <strong>User Pool</strong>.</li>
+          <li>Necesitás que el frontend suba directo a S3 (sin backend intermedio): <strong>User Pool + Identity Pool</strong>.</li>
+          <li>Solo querés login social sin usuarios propios: Identity Pool puede aceptar Google/Apple directo.</li>
+        </ul>
+
+        <h3>Integración con API Gateway</h3>
+        <p>API Gateway soporta dos formas de validar JWT de Cognito:</p>
+        <ul>
+          <li><strong>HTTP API + JWT Authorizer</strong>: nativo, gratis, valida issuer y audience automáticamente. La opción moderna.</li>
+          <li><strong>REST API + Cognito Authorizer</strong>: valida el token contra el User Pool. Más viejo, un poco más caro.</li>
+        </ul>
+        <p>En ambos casos, la Lambda backend recibe el JWT decodificado en <code>event.requestContext.authorizer</code>, con los claims del usuario (sub, email, custom:tenant, etc.).</p>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy"><span class="analogy__label">Analogía cotidiana</span><p>Imaginá un club nocturno. La puerta (User Pool) verifica tu identidad: DNI, foto, mayor de edad. Si todo está bien te da una pulsera (JWT) que dice "socio válido hasta las 4 AM". Adentro, cada barra o zona (API Gateway + Lambda) chequea la pulsera antes de dejarte entrar; no vuelven a pedir DNI porque confían en la puerta. Además, hay mesas VIP (Identity Pool) donde la pulsera te da acceso a bebidas gratis (credenciales AWS temporales para hablar directo con S3). Cuando la pulsera vence, sacás una nueva con tu talón de refresh sin volver a hacer la cola.</p></div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+sequenceDiagram
+    participant U as Usuario
+    participant UI as Hosted UI / SDK
+    participant UP as Cognito User Pool
+    participant API as API Gateway (JWT auth)
+    participant L as Lambda backend
+    U-&gt;&gt;UI: username + password
+    UI-&gt;&gt;UP: InitiateAuth
+    UP--&gt;&gt;UI: IdToken, AccessToken, RefreshToken
+    UI-&gt;&gt;API: GET /profile<br/>Authorization: Bearer &lt;JWT&gt;
+    API-&gt;&gt;API: Valida firma, issuer, audience
+    API-&gt;&gt;L: invoke (con claims en event)
+    L--&gt;&gt;API: 200 OK
+    API--&gt;&gt;UI: 200 OK
+          </div>
+          <div class="diagram__caption">Fig. 1 — Flujo típico User Pool + API Gateway + Lambda. El JWT viaja en el header Authorization; API Gateway lo valida sin invocar a Cognito por request.</div>
+        </div>
+        <p>Interpretación: la validación del JWT es local (con las claves públicas cacheadas de Cognito). No hay una llamada a Cognito por cada request. Escala infinito y no facturás por autorización.</p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+
+        <h3>SAM: User Pool + Client + HTTP API con JWT Authorizer</h3>
+<pre><code class="language-yaml">UserPool:
+  Type: AWS::Cognito::UserPool
+  Properties:
+    UserPoolName: !Sub "${AWS::StackName}-users"
+    UsernameAttributes: [ email ]
+    AutoVerifiedAttributes: [ email ]
+    Policies:
+      PasswordPolicy:
+        MinimumLength: 10
+        RequireLowercase: true
+        RequireUppercase: true
+        RequireNumbers: true
+        RequireSymbols: true
+    MfaConfiguration: OPTIONAL
+    EnabledMfas: [ SOFTWARE_TOKEN_MFA ]
+    Schema:
+      - { Name: email, Required: true, Mutable: true, AttributeDataType: String }
+      - { Name: "custom:tenant", Mutable: true, AttributeDataType: String }
+
+UserPoolClient:
+  Type: AWS::Cognito::UserPoolClient
+  Properties:
+    UserPoolId: !Ref UserPool
+    ClientName: web-app
+    GenerateSecret: false
+    ExplicitAuthFlows:
+      - ALLOW_USER_PASSWORD_AUTH
+      - ALLOW_REFRESH_TOKEN_AUTH
+    AccessTokenValidity: 60         # minutos
+    IdTokenValidity: 60
+    RefreshTokenValidity: 30        # días
+    TokenValidityUnits:
+      AccessToken: minutes
+      IdToken: minutes
+      RefreshToken: days
+
+Api:
+  Type: AWS::Serverless::HttpApi
+  Properties:
+    Auth:
+      Authorizers:
+        CognitoAuthorizer:
+          IdentitySource: $request.header.Authorization
+          JwtConfiguration:
+            audience: [ !Ref UserPoolClient ]
+            issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
+      DefaultAuthorizer: CognitoAuthorizer
+
+ProfileFn:
+  Type: AWS::Serverless::Function
+  Properties:
+    Runtime: python3.12
+    Handler: app.profile
+    Events:
+      GetProfile:
+        Type: HttpApi
+        Properties:
+          ApiId: !Ref Api
+          Path: /profile
+          Method: get
+</code></pre>
+
+        <h3>Cliente: signup + login (Node.js)</h3>
+<pre><code class="language-javascript">import {
+  CognitoIdentityProviderClient,
+  SignUpCommand,
+  ConfirmSignUpCommand,
+  InitiateAuthCommand
+} from "@aws-sdk/client-cognito-identity-provider";
+
+const client = new CognitoIdentityProviderClient({ region: "us-east-1" });
+
+// 1) Signup
+await client.send(new SignUpCommand({
+  ClientId: process.env.CLIENT_ID,
+  Username: "ana@example.com",
+  Password: "SuperSegura123!",
+  UserAttributes: [ { Name: "email", Value: "ana@example.com" } ]
+}));
+
+// 2) Confirmación con el código que llega por email
+await client.send(new ConfirmSignUpCommand({
+  ClientId: process.env.CLIENT_ID,
+  Username: "ana@example.com",
+  ConfirmationCode: "123456"
+}));
+
+// 3) Login
+const res = await client.send(new InitiateAuthCommand({
+  AuthFlow: "USER_PASSWORD_AUTH",
+  ClientId: process.env.CLIENT_ID,
+  AuthParameters: { USERNAME: "ana@example.com", PASSWORD: "SuperSegura123!" }
+}));
+const { IdToken, AccessToken, RefreshToken } = res.AuthenticationResult;
+</code></pre>
+
+        <h3>Lambda backend: leyendo los claims</h3>
+<pre><code class="language-python">def profile(event, context):
+    claims = event['requestContext']['authorizer']['jwt']['claims']
+    user_id = claims['sub']
+    email = claims['email']
+    tenant = claims.get('custom:tenant', 'default')
+    return {
+        "statusCode": 200,
+        "body": f'{{"userId":"{user_id}","email":"{email}","tenant":"{tenant}"}}'
+    }
+</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>SaaS multi-tenant</strong>: cada usuario tiene un custom attribute <code>tenant</code>, agregado al JWT via Pre Token Generation trigger, y las Lambdas filtran por ese claim.</li>
+          <li><strong>Apps mobile</strong>: iOS/Android usan el SDK de Amplify, que abstrae todo el flujo (signup, MFA, refresh).</li>
+          <li><strong>Portales B2C</strong>: e-commerce, banca, healthcare — Hosted UI + federación con Google/Apple + MFA.</li>
+          <li><strong>Federación empresarial</strong>: los empleados del cliente entran con su SSO SAML corporativo (Okta, Azure AD) sin crear usuarios en tu Cognito.</li>
+          <li><strong>Upload directo a S3 desde browser</strong>: User Pool + Identity Pool → credenciales STS temporales con permiso a un prefix específico.</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>Hosted UI para MVP</strong>: te ahorra semanas de UI de login/signup/reset. Personalizable con CSS y logo.</li>
+          <li><strong>MFA obligatorio para admins</strong>: usá grupos y activá MFA obligatorio en el grupo "admin".</li>
+          <li><strong>Access token corto, refresh token con rotación</strong>: 60 min de vida para el access; 30 días para refresh con rotation on. Si roban un access, el daño está limitado.</li>
+          <li><strong>Custom claims via Pre Token Generation</strong>: agregá <code>tenant</code>, <code>role</code>, <code>plan</code> al JWT desde una Lambda trigger. Tu backend los lee sin ir a la DB.</li>
+          <li><strong>Rate limit en signup</strong>: sin protección WAF, un bot puede llenarte de cuentas falsas y disparar costos SES/SNS.</li>
+          <li><strong>No exponer client secret en frontend</strong>: los public clients no deben tener secret. Si necesitás secret, es un backend.</li>
+          <li><strong>PKCE en flows OAuth</strong>: para SPAs y mobile, siempre Authorization Code Grant + PKCE (no Implicit).</li>
+          <li><strong>Guardar tokens en memoria o cookies HttpOnly</strong>: nunca en <code>localStorage</code> plano — vulnerable a XSS.</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <ul>
+          <li><strong>Exponer client secret en el frontend</strong>: cualquiera lo encuentra en las devtools. El client de una SPA debe ser público.</li>
+          <li><strong>No configurar CORS en el Cognito domain</strong>: la hosted UI no carga bien y el flow OAuth falla en producción.</li>
+          <li><strong>Guardar JWT en <code>localStorage</code></strong>: un XSS lee todo. Usá cookies HttpOnly + SameSite o memoria en la app.</li>
+          <li><strong>No rotar signing keys</strong>: Cognito rota sus JWKs; tu backend debe usar la librería oficial que las cachea y refresca (no hardcodear).</li>
+          <li><strong>Access token de 24hs "porque es cómodo"</strong>: si lo roban, tenés 24hs de exposición. Mantenelo corto.</li>
+          <li><strong>Mezclar User Pool con Identity Pool sin entender la diferencia</strong>: intentar validar JWT contra un Identity Pool o pedir credenciales AWS al User Pool no funciona; son servicios distintos.</li>
+        </ul>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p><strong>Objetivo:</strong> desplegar un User Pool + HTTP API protegido por JWT y llamar al endpoint con un token válido. <strong>Requisitos:</strong> AWS CLI, SAM CLI, email real accesible. <strong>Duración:</strong> ~30 minutos.</p>
+        <ol class="steps">
+          <li><h4>Paso 1 - Definir el template</h4>
+            <p>Usá el YAML de la sección de código como base. Agregá una función <code>ProfileFn</code> con el handler Python que lee los claims.</p>
+          </li>
+          <li><h4>Paso 2 - Deploy</h4>
+<pre><code class="language-bash">sam build
+sam deploy --guided --stack-name cognito-lab --capabilities CAPABILITY_IAM
+# guardá los outputs: UserPoolId, ClientId, ApiEndpoint</code></pre>
+          </li>
+          <li><h4>Paso 3 - Crear un usuario y confirmarlo</h4>
+<pre><code class="language-bash">POOL_ID="us-east-1_xxxxxxx"
+CLIENT_ID="xxxxxxx"
+
+aws cognito-idp sign-up \
+  --client-id $CLIENT_ID \
+  --username ana@example.com \
+  --password 'SuperSegura123!' \
+  --user-attributes Name=email,Value=ana@example.com
+
+# Recibís código por email; confirmá:
+aws cognito-idp confirm-sign-up \
+  --client-id $CLIENT_ID \
+  --username ana@example.com \
+  --confirmation-code 123456</code></pre>
+          </li>
+          <li><h4>Paso 4 - Login y obtener el JWT</h4>
+<pre><code class="language-bash">aws cognito-idp initiate-auth \
+  --auth-flow USER_PASSWORD_AUTH \
+  --client-id $CLIENT_ID \
+  --auth-parameters USERNAME=ana@example.com,PASSWORD='SuperSegura123!'
+
+# copiar el IdToken de la respuesta</code></pre>
+          </li>
+          <li><h4>Paso 5 - Llamar al endpoint protegido</h4>
+<pre><code class="language-bash">JWT="eyJraWQiOi..."   # el IdToken
+
+curl -H "Authorization: Bearer $JWT" \
+  https://xxxxxx.execute-api.us-east-1.amazonaws.com/profile
+
+# probá sin el header: deberías recibir 401</code></pre>
+          </li>
+        </ol>
+        <div class="callout callout--success"><div class="callout__title">✅ Resultado esperado</div><p>Con el JWT válido recibís 200 y los claims del usuario. Sin el header, o con un token vencido, API Gateway devuelve 401 antes de invocar a Lambda (no facturás la invocación).</p></div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="2">
+          <p class="quiz__question">Un desarrollador te dice: "necesito que mis usuarios se registren con email y password, y que después llamen a mi API con un token JWT". ¿Qué componente de Cognito usa?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Identity Pool solamente</button></li>
+            <li><button class="quiz__option">Identity Pool + STS directo</button></li>
+            <li><button class="quiz__option">User Pool (es el directorio que emite los JWT)</button></li>
+            <li><button class="quiz__option">Cognito Sync</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Exacto. User Pool es el directorio de usuarios y el emisor de los JWT que API Gateway valida. Identity Pool solo entra en juego si necesitás credenciales AWS temporales para el frontend." data-feedback-wrong="User Pool = directorio de usuarios + emisor de JWTs. Identity Pool = intercambia tokens por credenciales AWS. Para signup/login + API con JWT, el componente correcto es User Pool."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>User Pool = directorio de usuarios + JWTs (ID, Access, Refresh). Es lo que usás el 90% del tiempo.</li>
+            <li>Identity Pool = intercambia tokens por credenciales AWS temporales. Solo cuando el frontend llama directo a AWS.</li>
+            <li>HTTP API + JWT Authorizer es la forma moderna y barata de proteger endpoints con Cognito.</li>
+            <li>Hosted UI + Pre Token Generation trigger cubren MVP + custom claims en horas.</li>
+            <li>MFA obligatorio para admins, access tokens cortos, JWT jamás en localStorage plano.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="17-sns.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">SNS</span>
+          </a>
+          <a href="19-eventbridge.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">EventBridge</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

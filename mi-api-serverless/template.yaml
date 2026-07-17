@@ -1,0 +1,30 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Mi primera API Serverless
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Timeout: 10
+    MemorySize: 256
+
+Resources:
+  SaludoFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: saludo-api
+      Handler: app.lambda_handler
+      CodeUri: src/
+      Environment:
+        Variables:
+          STAGE: dev
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            Path: /health
+            Method: GET
+Outputs:
+  ApiUrl:
+    Description: URL de la API
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"

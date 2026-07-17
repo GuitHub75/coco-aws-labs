@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AWS Learning Hub — Aprendé AWS de cero a profesional</title>
+  <meta name="description" content="Plataforma educativa interactiva para dominar AWS: Lambda, SAM, CloudFormation, DynamoDB, API Gateway, IAM, y arquitecturas serverless con laboratorios paso a paso." />
+  <meta name="theme-color" content="#232f3e" />
+  <meta property="og:title" content="AWS Learning Hub" />
+  <meta property="og:description" content="Curso profesional gratuito para aprender AWS desde cero: 20 módulos, laboratorios, diagramas y quizzes." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="css/main.css" />
+  <script>
+    // Apply theme early to prevent FOUC
+    (function () {
+      var stored = localStorage.getItem('awslh:theme');
+      var theme = stored || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+</head>
+<body data-page="home">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Abrir menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title">
+          <span>Learning Hub</span>
+          <small>de cero a profesional</small>
+        </span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar módulos, conceptos…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results role="listbox"></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Cambiar tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar aria-label="Navegación principal"></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <section class="hero">
+          <span class="hero__badge">🚀 20 módulos · 100% gratis · Actualizado 2026</span>
+          <h1>Dominá AWS de cero a profesional</h1>
+          <p class="hero__lead">
+            Un curso completo, gratuito y de código abierto para aprender AWS con la profundidad
+            de un curso comercial: teoría, analogías, diagramas, laboratorios paso a paso, quizzes
+            y arquitecturas empresariales reales.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="pages/01-cloud-computing.html">Empezar el módulo 1 →</a>
+            <a class="btn btn--secondary" href="roadmap.html">Ver el roadmap</a>
+          </div>
+        </section>
+
+        <section class="stats-row">
+          <div class="stat"><div class="stat__num">20</div><div class="stat__label">Módulos</div></div>
+          <div class="stat"><div class="stat__num">40+</div><div class="stat__label">Diagramas</div></div>
+          <div class="stat"><div class="stat__num">60+</div><div class="stat__label">Ejemplos de código</div></div>
+          <div class="stat"><div class="stat__num">20</div><div class="stat__label">Laboratorios prácticos</div></div>
+        </section>
+
+        <h2>¿Por qué este curso?</h2>
+        <p>
+          AWS Learning Hub está diseñado siguiendo la misma filosofía pedagógica que
+          <strong>AWS Skill Builder</strong> y <strong>Microsoft Learn</strong>: cada concepto se explica con
+          teoría, una analogía cotidiana, un diagrama, un ejemplo de código, un caso de uso profesional
+          y un mini-laboratorio. Al final de cada módulo hay un quiz para consolidar.
+        </p>
+
+        <div class="two-col">
+          <div class="callout callout--tip">
+            <div class="callout__title">🎯 Enfoque práctico</div>
+            <p>Cada módulo trae un laboratorio ejecutable: desde tu primera Lambda local con SAM hasta
+            arquitecturas event-driven con SQS, SNS y EventBridge.</p>
+          </div>
+          <div class="callout callout--info">
+            <div class="callout__title">📐 Arquitectura real</div>
+            <p>Vas a ver <em>por qué</em> se toman las decisiones: sync vs async, cuándo usar
+            DynamoDB, cómo diseñar IAM con mínimo privilegio, y patrones event-driven.</p>
+          </div>
+        </div>
+
+        <h2 id="modulos">Módulos</h2>
+        <p>El orden importa: cada módulo se apoya en los anteriores. Podés seguir la ruta lineal
+          o saltar al que necesites usando el buscador (<kbd>/</kbd>).</p>
+
+        <div class="card-grid">
+          <a class="card" href="pages/01-cloud-computing.html">
+            <div class="card__icon">☁️</div>
+            <div class="card__num">Módulo 01 · Fundamento</div>
+            <div class="card__title">Cloud Computing</div>
+            <div class="card__desc">Qué es la nube, IaaS/PaaS/SaaS, modelos de despliegue, ventajas y trade-offs.</div>
+            <div class="card__meta"><span>⏱ 20 min</span><span>🎯 Principiante</span></div>
+          </a>
+          <a class="card" href="pages/02-aws.html">
+            <div class="card__icon">🌎</div>
+            <div class="card__num">Módulo 02 · Fundamento</div>
+            <div class="card__title">AWS</div>
+            <div class="card__desc">Regiones, zonas de disponibilidad, cuenta root, consola, CLI y modelo de responsabilidad compartida.</div>
+            <div class="card__meta"><span>⏱ 25 min</span><span>🎯 Principiante</span></div>
+          </a>
+          <a class="card" href="pages/03-serverless.html">
+            <div class="card__icon">⚡</div>
+            <div class="card__num">Módulo 03 · Concepto</div>
+            <div class="card__title">Serverless</div>
+            <div class="card__desc">Qué significa "sin servidor", beneficios reales, cold starts, y cuándo NO usarlo.</div>
+            <div class="card__meta"><span>⏱ 20 min</span><span>🎯 Principiante</span></div>
+          </a>
+          <a class="card" href="pages/04-sync-vs-async.html">
+            <div class="card__icon">🔄</div>
+            <div class="card__num">Módulo 04 · Concepto</div>
+            <div class="card__title">Sync vs Async</div>
+            <div class="card__desc">Dos modelos de comunicación que definen tu arquitectura. Ejemplos, latencia, resiliencia.</div>
+            <div class="card__meta"><span>⏱ 22 min</span><span>🎯 Principiante</span></div>
+          </a>
+          <a class="card" href="pages/05-lambda.html">
+            <div class="card__icon">λ</div>
+            <div class="card__num">Módulo 05 · Compute</div>
+            <div class="card__title">AWS Lambda</div>
+            <div class="card__desc">Handler, runtime, event, context, response, variables de entorno. El corazón de serverless.</div>
+            <div class="card__meta"><span>⏱ 40 min</span><span>🎯 Intermedio</span></div>
+          </a>
+          <a class="card" href="pages/06-docker.html">
+            <div class="card__icon">🐳</div>
+            <div class="card__num">Módulo 06 · Herramienta</div>
+            <div class="card__title">Docker</div>
+            <div class="card__desc">Por qué SAM lo necesita: imágenes, contenedores, y cómo AWS empaqueta Lambdas.</div>
+            <div class="card__meta"><span>⏱ 30 min</span><span>🎯 Intermedio</span></div>
+          </a>
+          <a class="card" href="pages/07-sam.html">
+            <div class="card__icon">📦</div>
+            <div class="card__num">Módulo 07 · IaC</div>
+            <div class="card__title">AWS SAM</div>
+            <div class="card__desc">sam build, validate, local invoke, start-api, deploy. El framework serverless oficial.</div>
+            <div class="card__meta"><span>⏱ 45 min</span><span>🎯 Intermedio</span></div>
+          </a>
+          <a class="card" href="pages/08-cloudformation.html">
+            <div class="card__icon">📋</div>
+            <div class="card__num">Módulo 08 · IaC</div>
+            <div class="card__title">CloudFormation</div>
+            <div class="card__desc">Stacks, Change Sets, Outputs, y por qué toda infra en AWS debería ser código.</div>
+            <div class="card__meta"><span>⏱ 35 min</span><span>🎯 Intermedio</span></div>
+          </a>
+          <a class="card" href="pages/09-template-yaml.html">
+            <div class="card__icon">📝</div>
+            <div class="card__num">Módulo 09 · IaC</div>
+            <div class="card__title">template.yaml</div>
+            <div class="card__desc">Anatomía completa: Transform, Globals, Resources, Parameters, Outputs.</div>
+            <div class="card__meta"><span>⏱ 30 min</span><span>🎯 Intermedio</span></div>
+          </a>
+          <a class="card" href="pages/10-api-gateway.html">
+            <div class="card__icon">🌐</div>
+            <div class="card__num">Módulo 10 · Networking</div>
+            <div class="card__title">API Gateway</div>
+            <div class="card__desc">HTTP API vs REST API, Stages, Authorizers, integraciones con Lambda.</div>
+            <div class="card__meta"><span>⏱ 35 min</span><span>🎯 Intermedio</span></div>
+          </a>
+          <a class="card" href="pages/11-iam.html">
+            <div class="card__icon">🔐</div>
+            <div class="card__num">Módulo 11 · Seguridad</div>
+            <div class="card__title">IAM</div>
+            <div class="card__desc">Users, Groups, Roles, Policies. Least privilege y el modelo de permisos de AWS.</div>
+            <div class="card__meta"><span>⏱ 40 min</span><span>🎯 Intermedio</span></div>
+          </a>
+          <a class="card" href="pages/12-cloudwatch.html">
+            <div class="card__icon">📊</div>
+            <div class="card__num">Módulo 12 · Observabilidad</div>
+            <div class="card__title">CloudWatch</div>
+            <div class="card__desc">Logs, Metrics, Alarms, Dashboards. Cómo saber qué pasa en producción.</div>
+            <div class="card__meta"><span>⏱ 30 min</span><span>🎯 Intermedio</span></div>
+          </a>
+          <a class="card" href="pages/13-git.html">
+            <div class="card__icon">🌿</div>
+            <div class="card__num">Módulo 13 · Workflow</div>
+            <div class="card__title">Git</div>
+            <div class="card__desc">Workflow profesional, Conventional Commits, ramas para features y hotfixes.</div>
+            <div class="card__meta"><span>⏱ 25 min</span><span>🎯 Intermedio</span></div>
+          </a>
+          <a class="card" href="pages/14-deploy-sam.html">
+            <div class="card__icon">🚀</div>
+            <div class="card__num">Módulo 14 · DevOps</div>
+            <div class="card__title">Deploy con SAM</div>
+            <div class="card__desc">sam deploy --guided, pipelines, ambientes dev/prod, rollback.</div>
+            <div class="card__meta"><span>⏱ 30 min</span><span>🎯 Intermedio</span></div>
+          </a>
+          <a class="card" href="pages/15-dynamodb.html">
+            <div class="card__icon">🗄️</div>
+            <div class="card__num">Módulo 15 · Datos</div>
+            <div class="card__title">DynamoDB</div>
+            <div class="card__desc">PK, SK, GSI, LSI, single-table design. NoSQL que escala infinitamente.</div>
+            <div class="card__meta"><span>⏱ 45 min</span><span>🎯 Avanzado</span></div>
+          </a>
+          <a class="card" href="pages/16-sqs.html">
+            <div class="card__icon">📮</div>
+            <div class="card__num">Módulo 16 · Mensajería</div>
+            <div class="card__title">SQS</div>
+            <div class="card__desc">Colas Standard y FIFO, DLQ, visibility timeout. Desacoplar servicios.</div>
+            <div class="card__meta"><span>⏱ 30 min</span><span>🎯 Intermedio</span></div>
+          </a>
+          <a class="card" href="pages/17-sns.html">
+            <div class="card__icon">📢</div>
+            <div class="card__num">Módulo 17 · Mensajería</div>
+            <div class="card__title">SNS</div>
+            <div class="card__desc">Pub/Sub, topics, fan-out, filtros. Notificar a muchos consumidores.</div>
+            <div class="card__meta"><span>⏱ 25 min</span><span>🎯 Intermedio</span></div>
+          </a>
+          <a class="card" href="pages/18-cognito.html">
+            <div class="card__icon">👤</div>
+            <div class="card__num">Módulo 18 · Auth</div>
+            <div class="card__title">Cognito</div>
+            <div class="card__desc">User Pools vs Identity Pools, JWT, integración con API Gateway.</div>
+            <div class="card__meta"><span>⏱ 35 min</span><span>🎯 Avanzado</span></div>
+          </a>
+          <a class="card" href="pages/19-eventbridge.html">
+            <div class="card__icon">🚌</div>
+            <div class="card__num">Módulo 19 · Eventos</div>
+            <div class="card__title">EventBridge</div>
+            <div class="card__desc">Event bus, rules, schemas. La columna vertebral event-driven de AWS.</div>
+            <div class="card__meta"><span>⏱ 30 min</span><span>🎯 Avanzado</span></div>
+          </a>
+          <a class="card" href="pages/20-step-functions.html">
+            <div class="card__icon">🔀</div>
+            <div class="card__num">Módulo 20 · Orquestación</div>
+            <div class="card__title">Step Functions</div>
+            <div class="card__desc">State machines, ASL, Standard vs Express. Orquestar workflows serverless.</div>
+            <div class="card__meta"><span>⏱ 40 min</span><span>🎯 Avanzado</span></div>
+          </a>
+        </div>
+
+        <h2>Recursos complementarios</h2>
+        <div class="card-grid">
+          <a class="card" href="roadmap.html">
+            <div class="card__icon">🗺️</div>
+            <div class="card__title">Roadmap</div>
+            <div class="card__desc">Ruta visual de aprendizaje con fases claras: fundamentos → serverless → arquitecturas empresariales.</div>
+          </a>
+          <a class="card" href="glossary.html">
+            <div class="card__icon">📖</div>
+            <div class="card__title">Glosario</div>
+            <div class="card__desc">Todos los términos AWS del curso, con definiciones cortas y links a los módulos.</div>
+          </a>
+          <a class="card" href="quizzes.html">
+            <div class="card__icon">🎯</div>
+            <div class="card__title">Quizzes</div>
+            <div class="card__desc">Preguntas de todos los módulos en una sola página para ponerte a prueba.</div>
+          </a>
+        </div>
+
+        <div class="callout callout--success" style="margin-top: var(--sp-10);">
+          <div class="callout__title">✅ Listo para empezar</div>
+          <p>Arrancá por <a href="pages/01-cloud-computing.html">el Módulo 1</a> o
+          entrá directo al <a href="pages/05-lambda.html">Módulo 5 (AWS Lambda)</a> si ya conocés lo básico.
+          En cada página vas a encontrar un botón "Siguiente" abajo para seguir la ruta.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/search-index.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/partials.js"></script>
+  <script src="js/sidebar.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

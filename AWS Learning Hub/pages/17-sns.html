@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>17. SNS · AWS Learning Hub</title>
+  <meta name="description" content="Amazon SNS: publish/subscribe gestionado, topics, filter policies, fan-out con SQS y patrones de notificación en arquitecturas event-driven." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:sns">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 17</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">17 · SNS</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">17</span>
+            <span>· ⏱ 25 min · 🎯 Intermedio</span>
+          </div>
+          <h1>Amazon SNS</h1>
+          <p class="module-header__lead">Simple Notification Service es el corazón del patrón <em>fan-out</em> en AWS: un productor publica y N suscriptores reciben, cada uno con su propio filtro. La compañera natural de SQS —donde SQS es <em>pull</em>, SNS es <em>push</em>— y la base de casi cualquier arquitectura event-driven que hayas visto en un blog serio.</p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">Mensajería</span>
+            <span class="tag tag--blue">Intermedio</span>
+            <span class="tag">Pub/Sub</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p><strong>Amazon Simple Notification Service (SNS)</strong> es un servicio de mensajería <em>publish/subscribe</em> totalmente gestionado. Los productores publican mensajes en un <strong>topic</strong> y SNS los reparte —de forma push, inmediata— a todos los <strong>subscribers</strong> asociados. Cada suscriptor recibe una copia independiente del mensaje.</p>
+
+        <h3>SQS vs SNS: la comparación que siempre aparece</h3>
+        <ul>
+          <li><strong>SQS</strong>: 1 productor → 1 cola → 1 consumer group. <em>Pull</em>: el consumer pregunta activamente. Los mensajes se almacenan hasta ser leídos.</li>
+          <li><strong>SNS</strong>: 1 productor → 1 topic → N suscriptores. <em>Push</em>: el mensaje viaja inmediatamente a cada suscriptor. Si un suscriptor no está disponible en el momento, se pierde (a menos que uses una SQS o DLQ como intermedio).</li>
+        </ul>
+        <p>Por eso el patrón canónico es <strong>SNS → SQS</strong>: SNS hace el fan-out y cada SQS actúa como buffer durable para su consumer. Best of both worlds.</p>
+
+        <h3>Tipos de suscriptores</h3>
+        <p>SNS puede entregar mensajes a estos protocolos:</p>
+        <ul>
+          <li><strong>Lambda</strong>: invocación directa, entrega asincrónica.</li>
+          <li><strong>SQS</strong>: el patrón fan-out estrella.</li>
+          <li><strong>HTTP/HTTPS</strong>: webhooks (con confirmación de suscripción).</li>
+          <li><strong>Email / Email-JSON</strong>: notificaciones humanas.</li>
+          <li><strong>SMS</strong>: mensajes de texto (facturación separada).</li>
+          <li><strong>Mobile Push</strong>: APNs (iOS), FCM (Android), ADM (Amazon).</li>
+          <li><strong>Kinesis Data Firehose</strong>: para archivar todos los eventos en S3 / Redshift / OpenSearch.</li>
+        </ul>
+
+        <h3>Filter policies</h3>
+        <p>Cada suscripción puede tener una <strong>filter policy</strong> en JSON que filtra por <em>MessageAttributes</em> (o por body con <code>FilterPolicyScope: MessageBody</code>). SNS solo entrega los mensajes que matchean. Ahorra invocaciones de Lambda y reduce ruido.</p>
+
+        <h3>SNS FIFO</h3>
+        <p>Existe una variante FIFO (topic termina en <code>.fifo</code>) que solo puede tener suscriptores SQS FIFO. Garantiza orden y exactly-once entre publisher y suscriptores.</p>
+
+        <h3>Message size &amp; DLQ</h3>
+        <p>El mensaje puede llegar hasta 256 KB. Cada suscripción puede tener su propia <strong>Redrive Policy</strong> hacia una DLQ SQS (importante para Lambda y HTTP subscribers).</p>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy"><span class="analogy__label">Analogía cotidiana</span><p>Pensá en una revista con suscriptores por correo. El editor (publisher) publica un número y la editorial (SNS) le manda un ejemplar a cada suscriptor: uno lo recibe en Buenos Aires, otro en Córdoba, otro en Madrid. Algunos suscriptores solo quieren la sección de deportes (filter policy). El editor no sabe ni le importa quiénes son los suscriptores: solo publica. Si un cartero se traba (subscriber caído), la editorial reintenta y, tras varios fallos, guarda el número en un archivo (DLQ) para revisarlo después.</p></div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+flowchart LR
+    P[Publisher<br/>Lambda / API] --&gt; T[SNS Topic<br/>orders-events]
+    T --&gt; L[Lambda<br/>analytics]
+    T --&gt; Q1[(SQS<br/>email-queue)]
+    T --&gt; Q2[(SQS<br/>invoicing-queue)]
+    T --&gt; H[HTTPS<br/>webhook partner]
+    Q1 --&gt; LE[Lambda<br/>send-email]
+    Q2 --&gt; LI[Lambda<br/>invoicing]
+          </div>
+          <div class="diagram__caption">Fig. 1 — Un solo publish al topic entrega el mismo evento a analytics, dos colas SQS con distintos consumers y un webhook externo. Patrón fan-out.</div>
+        </div>
+        <p>Interpretación: el publisher no se entera de cuántos suscriptores hay ni qué hacen. Agregar un nuevo consumer es solo crear una nueva suscripción, sin tocar el publisher. Ese es el corazón del desacople event-driven.</p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+
+        <h3>SAM: topic con fan-out a SQS y filter policy</h3>
+<pre><code class="language-yaml">MyTopic:
+  Type: AWS::SNS::Topic
+  Properties:
+    TopicName: !Sub "${AWS::StackName}-events"
+
+EmailQueue:
+  Type: AWS::SQS::Queue
+  Properties:
+    QueueName: !Sub "${AWS::StackName}-email"
+
+EmailSub:
+  Type: AWS::SNS::Subscription
+  Properties:
+    TopicArn: !Ref MyTopic
+    Protocol: sqs
+    Endpoint: !GetAtt EmailQueue.Arn
+    RawMessageDelivery: true
+    FilterPolicy:
+      eventType: [ "user.registered", "password.reset" ]
+
+QueuePolicy:
+  Type: AWS::SQS::QueuePolicy
+  Properties:
+    Queues: [ !Ref EmailQueue ]
+    PolicyDocument:
+      Version: "2012-10-17"
+      Statement:
+        - Effect: Allow
+          Principal: { Service: sns.amazonaws.com }
+          Action: sqs:SendMessage
+          Resource: !GetAtt EmailQueue.Arn
+          Condition:
+            ArnEquals: { "aws:SourceArn": !Ref MyTopic }
+</code></pre>
+
+        <h3>Publisher (Node.js)</h3>
+<pre><code class="language-javascript">import { SNSClient, PublishCommand } from "@aws-sdk/client-sns";
+
+const sns = new SNSClient({});
+
+await sns.send(new PublishCommand({
+  TopicArn: process.env.TOPIC_ARN,
+  Message: JSON.stringify({ userId: 123, email: "ana@example.com" }),
+  MessageAttributes: {
+    eventType: { DataType: "String", StringValue: "user.registered" },
+    tenant:    { DataType: "String", StringValue: "acme" }
+  }
+}));
+</code></pre>
+
+        <h3>Filter policy avanzada (JSON)</h3>
+<pre><code class="language-json">{
+  "eventType": [ "order.created", "order.updated" ],
+  "amount":    [ { "numeric": [ "&gt;=", 100 ] } ],
+  "region":    [ "us-east-1", "eu-west-1" ],
+  "tenant":    [ { "anything-but": "internal-test" } ]
+}
+</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>Notificaciones a usuarios</strong>: email, SMS y push directo desde Lambda tras un evento (registro, pago, envío).</li>
+          <li><strong>Fan-out event-driven</strong>: un evento "OrderCreated" dispara analytics, facturación, notificación al cliente y sincronización con CRM en paralelo.</li>
+          <li><strong>Alertas de infraestructura</strong>: CloudWatch Alarms publican en SNS y notifican al equipo por email, Slack (via Lambda) y PagerDuty (via HTTPS).</li>
+          <li><strong>Mobile push notifications</strong>: un solo publish llega a iOS, Android y web push.</li>
+          <li><strong>Integración con SaaS externo</strong>: HTTPS subscribers permiten notificar sistemas third-party sin escribir código de retry (SNS ya lo hace).</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>Fan-out via SQS</strong>: incluso si tenés un solo consumer Lambda, meter SQS en el medio te da buffer, retries controlados y DLQ. En picos, SNS → Lambda directo puede throttlear.</li>
+          <li><strong>Filter policies siempre que puedas</strong>: si tenés 10 suscriptores y cada uno solo le interesa una fracción de los eventos, filtrar en SNS es mucho más eficiente que filtrar en cada consumer.</li>
+          <li><strong>DLQ en suscripciones Lambda y HTTP</strong>: si el subscriber falla, sin DLQ el mensaje se pierde tras los reintentos.</li>
+          <li><strong>Raw Message Delivery</strong>: para SQS/Firehose, activá <code>RawMessageDelivery: true</code> para que el body sea el mensaje puro (sin el wrapper JSON de SNS).</li>
+          <li><strong>No publicar payloads gigantes</strong>: SNS soporta 256 KB pero si el mensaje es más grande, subilo a S3 y publicá la referencia (mismo <em>claim check pattern</em> que SQS).</li>
+          <li><strong>Naming consistente en attributes</strong>: definí un contrato (<code>eventType</code>, <code>source</code>, <code>tenant</code>, <code>version</code>) y respetalo en todos los publishers.</li>
+          <li><strong>KMS para topics sensibles</strong>: encriptación en reposo con customer-managed key si el evento contiene PII.</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <ul>
+          <li><strong>SNS → Lambda directo sin buffer</strong>: cuando llega un pico, Lambda puede tocar el concurrency limit y SNS reintenta con backoff exponencial. Metiendo una SQS en el medio absorbés el pico.</li>
+          <li><strong>No configurar filter policy</strong>: la Lambda "analytics" se invoca por cada evento aunque solo le interesen los "OrderCreated". Cuesta plata y latencia.</li>
+          <li><strong>Olvidar la QueuePolicy en SNS → SQS</strong>: sin permiso explícito de SNS para hacer <code>sqs:SendMessage</code>, los mensajes se pierden silenciosamente. Es el bug más común de la primera integración.</li>
+          <li><strong>Depender del orden en Standard SNS</strong>: no está garantizado. Si necesitás orden, SNS FIFO + SQS FIFO.</li>
+          <li><strong>Publicar el mensaje envuelto en JSON dentro del body sin activar <code>RawMessageDelivery</code></strong>: los consumers reciben un JSON con metadata SNS y el body como string dentro. Confusión clásica.</li>
+        </ul>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p><strong>Objetivo:</strong> crear un topic SNS con dos colas SQS suscritas —cada una con filter policies distintas— y observar el fan-out selectivo. <strong>Requisitos:</strong> AWS CLI, SAM CLI. <strong>Duración:</strong> ~25 minutos.</p>
+        <ol class="steps">
+          <li><h4>Paso 1 - Definir el stack SAM</h4>
+            <p>En <code>template.yaml</code>, definí <code>MyTopic</code>, dos colas (<code>EmailQueue</code> con filter <code>eventType: [user.registered]</code> y <code>AnalyticsQueue</code> sin filter), sus suscripciones y las <code>QueuePolicy</code> correspondientes.</p>
+<pre><code class="language-yaml">AnalyticsSub:
+  Type: AWS::SNS::Subscription
+  Properties:
+    TopicArn: !Ref MyTopic
+    Protocol: sqs
+    Endpoint: !GetAtt AnalyticsQueue.Arn
+    RawMessageDelivery: true</code></pre>
+          </li>
+          <li><h4>Paso 2 - Deploy</h4>
+<pre><code class="language-bash">sam build
+sam deploy --guided --stack-name sns-lab --capabilities CAPABILITY_IAM</code></pre>
+          </li>
+          <li><h4>Paso 3 - Publicar un mensaje que matchea el filter</h4>
+<pre><code class="language-bash">TOPIC_ARN="arn:aws:sns:us-east-1:1234:sns-lab-events"
+
+aws sns publish --topic-arn $TOPIC_ARN \
+  --message '{"userId": 42}' \
+  --message-attributes '{"eventType": {"DataType":"String","StringValue":"user.registered"}}'</code></pre>
+            <p>Este mensaje llega a las dos colas: <code>EmailQueue</code> lo matchea y <code>AnalyticsQueue</code> lo recibe todo.</p>
+          </li>
+          <li><h4>Paso 4 - Publicar un mensaje que NO matchea el filter</h4>
+<pre><code class="language-bash">aws sns publish --topic-arn $TOPIC_ARN \
+  --message '{"orderId": "O-1"}' \
+  --message-attributes '{"eventType": {"DataType":"String","StringValue":"order.created"}}'</code></pre>
+          </li>
+          <li><h4>Paso 5 - Verificar en cada cola</h4>
+<pre><code class="language-bash">aws sqs receive-message --queue-url $EMAIL_URL --max-number-of-messages 10
+aws sqs receive-message --queue-url $ANALYTICS_URL --max-number-of-messages 10</code></pre>
+            <p><code>EmailQueue</code> solo tendrá el primer mensaje. <code>AnalyticsQueue</code> tendrá los dos.</p>
+          </li>
+        </ol>
+        <div class="callout callout--success"><div class="callout__title">✅ Resultado esperado</div><p>Un solo publish a SNS entrega el mismo mensaje a múltiples suscriptores en paralelo, con filtros aplicados en el bus antes de facturarse por invocación. Agregar un nuevo consumer solo requiere una nueva suscripción.</p></div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="0">
+          <p class="quiz__question">Tenés un evento "OrderCreated" y necesitás que se dispare en paralelo: (1) envío de email al cliente, (2) escritura en un data lake y (3) notificación a un webhook de un partner externo. ¿Qué patrón AWS resuelve esto de forma más limpia?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">SNS topic con fan-out a Lambda (email), SQS + Kinesis Firehose (data lake) y HTTPS subscriber (webhook)</button></li>
+            <li><button class="quiz__option">Una sola cola SQS con tres consumers Lambda pollear la misma cola</button></li>
+            <li><button class="quiz__option">Tres colas SQS separadas y el publisher llamando a las tres</button></li>
+            <li><button class="quiz__option">Una Lambda que reciba el evento y llame secuencialmente a los tres destinos</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Ese es exactamente el patrón fan-out: SNS reparte a suscriptores heterogéneos en paralelo, con retries y filter policies gestionados por AWS." data-feedback-wrong="El patrón correcto es fan-out con SNS. Una sola cola con múltiples consumers reparte los mensajes (cada consumer recibe algunos, no todos). Llamar N veces desde el publisher acopla y hace el error handling manual."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>SNS es publish/subscribe push: 1 publisher → N suscriptores en paralelo.</li>
+            <li>El patrón canónico es SNS → SQS para dar buffer + retry + DLQ a cada consumer.</li>
+            <li>Filter policies en JSON reducen invocaciones innecesarias.</li>
+            <li>Configurá siempre la QueuePolicy que autoriza SNS a escribir en la cola.</li>
+            <li>SNS FIFO existe pero solo entrega a SQS FIFO. Standard cubre el 95% de los casos.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="16-sqs.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">SQS</span>
+          </a>
+          <a href="18-cognito.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">Cognito</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

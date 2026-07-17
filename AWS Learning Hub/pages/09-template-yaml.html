@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>09. template.yaml · AWS Learning Hub</title>
+  <meta name="description" content="Anatomía del template.yaml de SAM: Transform, Parameters, Globals, Resources, Outputs, funciones intrínsecas y patrones para no repetirse." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:template-yaml">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 09</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">09 · template.yaml</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">09</span>
+            <span>· ⏱ 30 min · 🎯 Intermedio</span>
+          </div>
+          <h1>template.yaml</h1>
+          <p class="module-header__lead">
+            El <code>template.yaml</code> es el corazón de un proyecto SAM: define funciones, APIs,
+            colas, tablas, roles y todo lo que compone tu aplicación serverless. Un template bien
+            escrito es corto, legible y hace obvio qué mueve la app. Un template mal escrito se
+            vuelve un pozo de referencias mágicas y mantenimiento imposible.
+          </p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">YAML</span>
+            <span class="tag tag--blue">SAM</span>
+            <span class="tag">Anatomía</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p>
+          El <code>template.yaml</code> de SAM es un template de CloudFormation con una
+          <em>transformación</em> declarada arriba. Esa transformación (<code>AWS::Serverless-2016-10-31</code>)
+          le dice a AWS que expanda los tipos <code>AWS::Serverless::*</code> a los tipos CFN
+          nativos que corresponden. Sin esa línea, tu template no es SAM: es un CFN puro.
+        </p>
+
+        <h3>Secciones del template</h3>
+
+        <h4><code>AWSTemplateFormatVersion</code></h4>
+        <p>Versión del schema. Siempre <code>'2010-09-09'</code>. Es opcional pero convencional.</p>
+
+        <h4><code>Transform: AWS::Serverless-2016-10-31</code></h4>
+        <p>
+          <strong>Obligatorio</strong> en SAM. Habilita los recursos <code>AWS::Serverless::Function</code>,
+          <code>AWS::Serverless::HttpApi</code>, <code>AWS::Serverless::Api</code>,
+          <code>AWS::Serverless::SimpleTable</code>, entre otros.
+        </p>
+
+        <h4><code>Description</code></h4>
+        <p>Texto libre que se ve en la consola de CloudFormation. Poné algo útil, no lo dejes vacío.</p>
+
+        <h4><code>Parameters</code></h4>
+        <p>
+          Valores que el usuario provee en el deploy. Tienen <code>Type</code>
+          (<code>String</code>, <code>Number</code>, <code>List&lt;String&gt;</code>,
+          <code>AWS::SSM::Parameter::Value&lt;String&gt;</code>, etc.), <code>Default</code>,
+          <code>AllowedValues</code>, <code>Description</code>, <code>NoEcho</code> para secretos.
+        </p>
+<pre><code class="language-yaml">Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+    Description: Ambiente de despliegue
+  LogRetentionDays:
+    Type: Number
+    Default: 14
+    AllowedValues: [1, 3, 7, 14, 30, 90]</code></pre>
+
+        <h4><code>Globals</code></h4>
+        <p>
+          Valores por defecto para todos los recursos de un tipo (<code>Function</code>,
+          <code>Api</code>, <code>HttpApi</code>, <code>SimpleTable</code>). Se pueden sobrescribir
+          por recurso.
+        </p>
+
+        <h4><code>Resources</code></h4>
+        <p>
+          La única sección obligatoria. Contiene las funciones, APIs, tablas, colas, tópicos y
+          state machines de la app.
+        </p>
+
+        <h4><code>Outputs</code></h4>
+        <p>Valores que expone el stack: URLs, ARNs, nombres. Útiles para consola, para importar desde otros stacks o para pasarle valores al frontend en CI.</p>
+
+        <h3>Funciones intrínsecas</h3>
+        <p>Los "helpers" que te dejan referenciar y componer valores:</p>
+        <ul>
+          <li><code>!Ref</code>: devuelve el "identificador principal" de un recurso (para Lambda es el nombre, para tabla DynamoDB es el nombre, para bucket S3 es el nombre).</li>
+          <li><code>!GetAtt</code>: devuelve un atributo específico (<code>!GetAtt HelloFn.Arn</code>).</li>
+          <li><code>!Sub</code>: string interpolation (<code>!Sub "arn:aws:s3:::${BucketName}/*"</code>).</li>
+          <li><code>!Join</code>: concatena una lista con separador.</li>
+          <li><code>!ImportValue</code>: trae un Export de otro stack.</li>
+          <li><code>!If</code>, <code>!Equals</code>, <code>!And</code>, <code>!Or</code>: para condiciones.</li>
+        </ul>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy">
+          <span class="analogy__label">Analogía cotidiana</span>
+          <p>
+            El <code>template.yaml</code> es el <strong>plano arquitectónico</strong> de un
+            edificio serverless. En un plano no vas viendo "hoy voy a hacer el baño" y mañana
+            "ahora la cocina" — está todo descrito con precisión antes de que se levante el primer
+            ladrillo: cañerías, medidas, materiales, ubicación. <code>Globals</code> es la ficha
+            técnica general ("todos los enchufes van a 220V, todas las ventanas de aluminio").
+            <code>Parameters</code> son las decisiones del cliente que aún se pueden ajustar
+            (color de pared, tipo de piso). <code>Outputs</code> es la placa que queda al frente
+            del edificio con la dirección y el número.
+          </p>
+        </div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+flowchart TB
+  T[template.yaml]
+  T --> V[AWSTemplateFormatVersion]
+  T --> TR[Transform<br/>AWS::Serverless-2016-10-31]
+  T --> D[Description]
+  T --> P[Parameters]
+  T --> G[Globals]
+  T --> R[Resources]
+  T --> O[Outputs]
+
+  G --> GF[Function defaults]
+  G --> GA[Api / HttpApi defaults]
+
+  R --> F1[Function A]
+  R --> F2[Function B]
+  R --> API[HttpApi]
+  R --> DDB[DynamoDB Table]
+  R --> Q[SQS Queue]
+
+  F1 -.Events.-> API
+  F2 -.Events.-> Q
+
+  classDef ok fill:#146eb4,color:#fff,stroke:#0f5c99;
+  classDef warn fill:#ff9900,color:#232f3e,stroke:#ec7211;
+  class TR warn;
+  class R ok;
+          </div>
+          <div class="diagram__caption">Fig. 1 — Estructura jerárquica del template.yaml.</div>
+        </div>
+        <p>
+          El template se lee de arriba abajo: header (versión + transform + description) →
+          entrada (Parameters) → defaults (Globals) → cuerpo (Resources) → salida (Outputs).
+          Los eventos (<code>Events</code>) definen quién dispara cada Lambda: HttpApi, SQS,
+          Schedule, etc.
+        </p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+
+        <p>Template completo de una app CRUD con HttpApi + Lambda + DynamoDB:</p>
+<pre><code class="language-yaml">AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: API CRUD de items sobre DynamoDB
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    MemorySize: 512
+    Timeout: 15
+    Architectures: [arm64]
+    Environment:
+      Variables:
+        ENV: !Ref Environment
+        TABLE_NAME: !Ref ItemsTable
+    Tags:
+      Project: aws-learning-hub
+      Env: !Ref Environment
+
+Resources:
+  ItemsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "items-${Environment}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Environment
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowMethods: [GET, POST, PUT, DELETE, OPTIONS]
+        AllowHeaders: ['*']
+
+  ListItemsFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/list-items/
+      Handler: index.handler
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref ItemsTable }
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /items
+            Method: get
+
+  CreateItemFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/create-item/
+      Handler: index.handler
+      Policies:
+        - DynamoDBWritePolicy: { TableName: !Ref ItemsTable }
+      Events:
+        Post:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /items
+            Method: post
+
+Outputs:
+  ApiUrl:
+    Description: URL del HTTP API
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"
+    Export:
+      Name: !Sub "${AWS::StackName}-ApiUrl"
+  TableName:
+    Value: !Ref ItemsTable
+    Export:
+      Name: !Sub "${AWS::StackName}-TableName"</code></pre>
+
+        <p>Ejemplo mínimo de un Function con Events de SQS (asincrónico):</p>
+<pre><code class="language-yaml">Resources:
+  Queue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 60
+
+  WorkerFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/worker/
+      Handler: index.handler
+      Events:
+        FromQueue:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt Queue.Arn
+            BatchSize: 10</code></pre>
+
+        <p>Uso de funciones intrínsecas comunes:</p>
+<pre><code class="language-yaml"># !Ref: devuelve el identificador del recurso
+TABLE: !Ref ItemsTable                  # "items-dev"
+
+# !GetAtt: devuelve un atributo específico
+QUEUE_ARN: !GetAtt Queue.Arn            # "arn:aws:sqs:us-east-1:..."
+
+# !Sub: interpolación de strings
+BUCKET_POLICY: !Sub "arn:aws:s3:::${MyBucket}/*"
+
+# !Join: concatenación
+COMBO: !Join ['-', ['my', 'app', !Ref Environment]]  # "my-app-dev"
+
+# !ImportValue: trae un Export de otro stack
+SHARED_TABLE: !ImportValue shared-infra-TableName</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>APIs REST/HTTP</strong> con Lambda + HttpApi + DynamoDB (el ejemplo de arriba).</li>
+          <li><strong>Workers de cola:</strong> SQS + Lambda para procesar tareas asincrónicas.</li>
+          <li><strong>Cron jobs:</strong> Schedule + Lambda para tareas recurrentes.</li>
+          <li><strong>Pipelines:</strong> Step Functions coordinando varias Lambdas con estado.</li>
+          <li><strong>Webhooks:</strong> HttpApi público con Lambda que valida y encola trabajo.</li>
+          <li><strong>Multi-ambiente:</strong> el mismo template con distinto <code>--parameter-overrides Environment=prod</code>.</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>Usá <code>Globals</code> agresivamente</strong> para no repetir Runtime, Timeout, MemorySize, Tags, Environment comunes.</li>
+          <li><strong>Parametrizá el ambiente</strong> con <code>Parameters</code> y armá nombres con <code>!Sub</code>.</li>
+          <li><strong>Preferí las <em>SAM policy templates</em></strong> (<code>DynamoDBReadPolicy</code>, <code>SQSSendMessagePolicy</code>) a las policies inline: son más seguras y legibles.</li>
+          <li><strong>Nombres lógicos claros</strong> (<code>ListItemsFn</code>, no <code>Fn1</code>). Es lo que ves en los outputs y en CloudFormation events.</li>
+          <li><strong>Ordenar secciones consistentemente:</strong> version → transform → description → parameters → globals → resources → outputs.</li>
+          <li><strong>Comentar con moderación:</strong> el YAML soporta <code>#</code>. Explicá el "por qué", no el "qué".</li>
+          <li><strong>Dividir con nested stacks</strong> cuando el template supera ~500 líneas o mezcla dominios (red + cómputo + datos).</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <ul>
+          <li>
+            <strong>Olvidar <code>Transform: AWS::Serverless-2016-10-31</code>.</strong>
+            <em>Fix:</em> agregalo. Sin eso, CFN no reconoce <code>AWS::Serverless::Function</code> y falla en el deploy con "Unknown resource type".
+          </li>
+          <li>
+            <strong>Tabs en vez de espacios.</strong>
+            <em>Fix:</em> YAML no acepta tabs para indentación. Configurá tu editor con "insert spaces" y expandí tabs.
+          </li>
+          <li>
+            <strong>Indentación inconsistente.</strong>
+            <em>Fix:</em> mantené 2 espacios en todo el archivo. Usá un linter (<code>yamllint</code>) o el <code>--lint</code> de <code>sam validate</code>.
+          </li>
+          <li>
+            <strong>Referenciar recursos que no existen.</strong>
+            <em>Fix:</em> <code>sam validate</code> te lo dice antes de intentar deploy. Chequeá typos en los nombres lógicos.
+          </li>
+          <li>
+            <strong>Policies IAM demasiado abiertas</strong> (<code>Action: '*'</code>, <code>Resource: '*'</code>).
+            <em>Fix:</em> usar SAM policy templates o escribir el ARN específico. Aplicar principio de mínimo privilegio.
+          </li>
+          <li>
+            <strong>Usar el mismo nombre físico en varios ambientes</strong> (<code>TableName: items</code> sin sufijo).
+            <em>Fix:</em> siempre <code>!Sub "items-${Environment}"</code> para que dev y prod no choquen.
+          </li>
+        </ul>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p>
+          <strong>Objetivo:</strong> escribir un <code>template.yaml</code> desde cero con una
+          Lambda y una tabla DynamoDB, y validarlo. <strong>Prerequisitos:</strong> SAM CLI
+          instalado. <strong>Duración:</strong> ~15 minutos.
+        </p>
+        <ol class="steps">
+          <li>
+            <h4>Paso 1 — Crear la carpeta del proyecto</h4>
+            <p>Un directorio nuevo, un handler minúsculo.</p>
+<pre><code class="language-bash">mkdir mini-sam &amp;&amp; cd mini-sam
+mkdir -p src/hello
+cat &gt; src/hello/index.mjs &lt;&lt;'EOF'
+export const handler = async (event) =&gt; ({
+  statusCode: 200,
+  body: JSON.stringify({ msg: 'hola', env: process.env.ENV })
+});
+EOF</code></pre>
+          </li>
+          <li>
+            <h4>Paso 2 — Escribir el template.yaml</h4>
+            <p>Creá <code>template.yaml</code> en la raíz con este contenido:</p>
+<pre><code class="language-yaml">AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Mini app SAM (lab)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    MemorySize: 256
+    Timeout: 10
+    Environment:
+      Variables:
+        ENV: !Ref Environment
+        TABLE_NAME: !Ref ItemsTable
+
+Resources:
+  ItemsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "items-${Environment}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+
+  HelloFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/hello/
+      Handler: index.handler
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref ItemsTable }
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            Path: /hello
+            Method: get
+
+Outputs:
+  ApiUrl:
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/"
+  TableName:
+    Value: !Ref ItemsTable</code></pre>
+          </li>
+          <li>
+            <h4>Paso 3 — Validar</h4>
+            <p>Chequeá sintaxis y linting.</p>
+<pre><code class="language-bash">sam validate --lint</code></pre>
+          </li>
+          <li>
+            <h4>Paso 4 — Build</h4>
+            <p>SAM instala deps por función (acá no hay <code>package.json</code>, así que va rapidísimo).</p>
+<pre><code class="language-bash">sam build</code></pre>
+          </li>
+          <li>
+            <h4>Paso 5 — Explorar el template expandido</h4>
+            <p>Mirá lo que SAM le pasa a CloudFormation. Vas a ver que <code>AWS::Serverless::Function</code> se expandió a un rol IAM + una función Lambda + una integración con API Gateway.</p>
+<pre><code class="language-bash">cat .aws-sam/build/template.yaml | head -80</code></pre>
+          </li>
+          <li>
+            <h4>Paso 6 — Probar local</h4>
+            <p>Levantá el API y pegale.</p>
+<pre><code class="language-bash">sam local start-api &amp;
+sleep 3
+curl http://localhost:3000/hello</code></pre>
+          </li>
+          <li>
+            <h4>Paso 7 — Cambiar el parámetro por ambiente</h4>
+            <p>Verificá que <code>!Sub</code> genera nombres distintos cuando cambia el parámetro.</p>
+<pre><code class="language-bash">sam deploy --guided --parameter-overrides Environment=staging</code></pre>
+          </li>
+        </ol>
+        <div class="callout callout--success">
+          <div class="callout__title">✅ Resultado esperado</div>
+          <p>
+            <code>sam validate --lint</code> pasa sin errores; <code>sam build</code> genera
+            <code>.aws-sam/build/</code>; <code>curl</code> devuelve
+            <code>{"msg":"hola","env":"dev"}</code>. En AWS aparece una tabla llamada
+            <code>items-staging</code>.
+          </p>
+        </div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="2">
+          <p class="quiz__question">¿Qué línea es <em>obligatoria</em> para que un template sea reconocido como SAM (y no como CFN puro)?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option"><code>AWSTemplateFormatVersion: '2010-09-09'</code></button></li>
+            <li><button class="quiz__option"><code>Description: SAM app</code></button></li>
+            <li><button class="quiz__option"><code>Transform: AWS::Serverless-2016-10-31</code></button></li>
+            <li><button class="quiz__option"><code>Runtime: nodejs20.x</code></button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Esa línea activa la macro que expande AWS::Serverless::* a CloudFormation nativo." data-feedback-wrong="No. Sin Transform: AWS::Serverless-2016-10-31, CFN no reconoce los recursos AWS::Serverless::Function y falla el deploy."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>El <code>Transform: AWS::Serverless-2016-10-31</code> es la marca de agua que hace SAM a un template.</li>
+            <li>Secciones: version, transform, description, parameters, globals, resources, outputs.</li>
+            <li><code>Globals</code> evita repeticiones. <code>Parameters</code> parametriza por ambiente.</li>
+            <li>Funciones intrínsecas (<code>!Ref</code>, <code>!GetAtt</code>, <code>!Sub</code>, <code>!ImportValue</code>) son la argamasa que conecta recursos.</li>
+            <li>Errores clásicos: olvidar el Transform, mezclar tabs y espacios, policies IAM muy abiertas.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="08-cloudformation.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">CloudFormation</span>
+          </a>
+          <a href="10-api-gateway.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">API Gateway</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

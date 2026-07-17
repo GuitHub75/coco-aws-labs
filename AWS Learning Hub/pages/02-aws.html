@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>02. AWS · AWS Learning Hub</title>
+  <meta name="description" content="Amazon Web Services: catálogo, Regions, Availability Zones, Edge, cuenta root vs IAM, modelo de responsabilidad compartida y Free Tier." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:aws">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 02</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">02 · AWS</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">02</span>
+            <span>· ⏱ 25 min · 🎯 Principiante</span>
+          </div>
+          <h1>AWS: la plataforma</h1>
+          <p class="module-header__lead">Amazon Web Services es la nube pública más grande del planeta: 200+ servicios, decenas de regiones y una arquitectura global pensada para alta disponibilidad. Antes de tocar cualquier servicio, hay que entender su esqueleto: Regions, AZs, cuentas e IAM.</p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">Fundamento</span>
+            <span class="tag tag--blue">Principiante</span>
+            <span class="tag">Infra global</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p><strong>Amazon Web Services (AWS)</strong> nació en 2006 como un experimento interno de Amazon para exponer su infraestructura de cómputo y almacenamiento como servicios pagos. Hoy es el proveedor cloud líder con más del 30% del mercado global, ofreciendo <strong>más de 200 servicios</strong> en categorías tan diversas como cómputo, storage, bases de datos, machine learning, IoT, quantum computing, satélites y realidad aumentada.</p>
+
+        <h3>Infraestructura global: Regions, AZs y Edge</h3>
+        <p>La red de AWS está organizada en tres niveles jerárquicos que se entienden mejor con nombres concretos:</p>
+        <ul>
+          <li><strong>Regions</strong>: zonas geográficas totalmente independientes (ej. <code>us-east-1</code> Virginia, <code>sa-east-1</code> São Paulo, <code>eu-west-1</code> Irlanda). Cada Region tiene su propio conjunto de servicios y precios. A julio 2026 hay ~35 Regions públicas.</li>
+          <li><strong>Availability Zones (AZs)</strong>: cada Region tiene <strong>al menos 3</strong> data centers físicamente separados (kilómetros de distancia, redes eléctricas distintas, fibras redundantes) pero conectados por links de baja latencia. Las AZs se nombran <code>us-east-1a</code>, <code>us-east-1b</code>, <code>us-east-1c</code>, etc.</li>
+          <li><strong>Edge Locations / PoPs</strong>: 600+ ubicaciones distribuidas globalmente usadas por CloudFront (CDN), Route 53 (DNS), Global Accelerator y Lambda@Edge. Están más cerca del usuario final que las Regions.</li>
+        </ul>
+
+        <div class="callout callout--info">
+          <div class="callout__title">💡 Región vs AZ vs Edge</div>
+          <p>Una <em>Region</em> es un país; una <em>AZ</em> es un barrio con su propia usina; un <em>Edge</em> es un kiosco en tu esquina. Diseñás <strong>alta disponibilidad</strong> con múltiples AZs, <strong>disaster recovery</strong> con múltiples Regions y <strong>latencia baja</strong> con Edge.</p>
+        </div>
+
+        <h3>Cuenta root vs IAM</h3>
+        <p>Al crear una cuenta AWS, el mail y contraseña que usaste corresponden al <strong>root user</strong>: acceso total, irrevocable, indeleble. Usarlo para el trabajo diario es como andar con las llaves maestras del edificio para ir al kiosco: podés perderlas y perder todo.</p>
+        <p>La solución es <strong>IAM (Identity and Access Management)</strong>: creás usuarios, grupos y roles con permisos granulares. Todo trabajo cotidiano se hace con usuarios IAM. El root se usa <em>solo</em> para tareas específicas (cambiar el plan de soporte, cerrar la cuenta, cambiar el mail root).</p>
+
+        <h3>Formas de interactuar con AWS</h3>
+        <ul>
+          <li><strong>AWS Management Console</strong>: la UI web. Perfecta para explorar y aprender.</li>
+          <li><strong>AWS CLI</strong>: la línea de comandos. Scriptable, automatizable, versionable.</li>
+          <li><strong>SDKs</strong>: librerías nativas para Node.js, Python (boto3), Java, .NET, Go, Rust, PHP, Ruby.</li>
+          <li><strong>Infrastructure as Code</strong>: CloudFormation, CDK, Terraform, Pulumi, SAM, Serverless Framework.</li>
+          <li><strong>APIs REST</strong>: por debajo de todo lo anterior, siempre están las APIs HTTPS firmadas con SigV4.</li>
+        </ul>
+
+        <h3>Modelo de responsabilidad compartida</h3>
+        <p>AWS es responsable de la <strong>seguridad DE la nube</strong> (hardware, software base, red, edificios físicos). Vos sos responsable de la <strong>seguridad EN la nube</strong>: cómo configurás tus recursos, quién tiene qué permisos, cómo cifrás tus datos, cómo parcheás tus instancias. Un bucket S3 público es <em>tu</em> problema, no de AWS.</p>
+
+        <h3>Free Tier y facturación</h3>
+        <p>AWS ofrece tres tipos de Free Tier: <strong>Always Free</strong> (ej. 1M invocaciones/mes de Lambda, 25 GB DynamoDB), <strong>12-month Free</strong> (ej. 750 hs/mes de EC2 t2.micro el primer año), y <strong>Trials</strong> (ej. 30 días de SageMaker Studio). La facturación es por segundo o request en la mayoría de los servicios, con billing consolidado por cuenta.</p>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy">
+          <span class="analogy__label">Analogía cotidiana</span>
+          <p><strong>AWS es como un aeropuerto internacional</strong>. Las <em>Regions</em> son los aeropuertos —Ezeiza, JFK, Heathrow, Narita—: cada uno opera en forma independiente, tiene sus propias reglas locales y su propio movimiento. Si Ezeiza cierra por nieve, Heathrow sigue operando.</p>
+          <p>Las <em>Availability Zones</em> son las <strong>terminales</strong> de cada aeropuerto: T1, T2, T3. Están cerca pero separadas físicamente. Si hay un incendio en la T1, la T2 sigue funcionando. Y todas comparten pistas y taxiways de baja latencia.</p>
+          <p>Los <em>Edge Locations</em> son las <strong>puertas de embarque distribuidas</strong> y check-in remotos en malls y hoteles: acercan el servicio al cliente para que no tenga que ir hasta el aeropuerto para todo.</p>
+        </div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+flowchart TB
+    subgraph Global["Red global AWS"]
+      subgraph Region["Region us-east-1 (Virginia)"]
+        direction TB
+        subgraph AZa["AZ us-east-1a"]
+          SNa[Subnet privada]
+          SNa2[Subnet pública]
+        end
+        subgraph AZb["AZ us-east-1b"]
+          SNb[Subnet privada]
+          SNb2[Subnet pública]
+        end
+        subgraph AZc["AZ us-east-1c"]
+          SNc[Subnet privada]
+          SNc2[Subnet pública]
+        end
+      end
+      Edge1[Edge PoP Buenos Aires]
+      Edge2[Edge PoP Madrid]
+      Edge3[Edge PoP Tokio]
+    end
+    Users((Usuarios globales)) --> Edge1
+    Users --> Edge2
+    Users --> Edge3
+    Edge1 --> Region
+    Edge2 --> Region
+    Edge3 --> Region
+          </div>
+          <div class="diagram__caption">Fig. 1 — Anatomía de la Region us-east-1 con sus 3 AZs y su vínculo con Edge Locations globales.</div>
+        </div>
+        <p>El diagrama refleja que una Region es una entidad totalmente autónoma con al menos tres AZs físicas —cada una con múltiples data centers— y que la superficie de contacto con el usuario final pasa primero por los Edge Locations, más cercanos geográficamente. Cuando desplegás una app "global", tu backend suele vivir en una o dos Regions estratégicas y CloudFront se encarga de servir estático desde el Edge más cercano al usuario, reduciendo latencia de 200 ms a 20 ms.</p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+        <p>Configurar credenciales y validar identidad:</p>
+<pre><code class="language-bash">aws configure
+# AWS Access Key ID: AKIA...
+# AWS Secret Access Key: ****
+# Default region name: us-east-1
+# Default output format: json
+
+aws sts get-caller-identity
+# {
+#   "UserId": "AIDA...",
+#   "Account": "123456789012",
+#   "Arn": "arn:aws:iam::123456789012:user/tu-nombre"
+# }</code></pre>
+
+        <p>Los servicios son <strong>regionales</strong>. Si listás buckets S3 sin especificar región, ves todos (S3 es global-ish); si listás instancias EC2, solo ves las de la región configurada:</p>
+<pre><code class="language-bash">aws s3 ls
+# Lista TODOS tus buckets (S3 tiene namespace global)
+
+aws ec2 describe-instances --region us-east-1
+# Instancias EN Virginia
+
+aws ec2 describe-instances --region sa-east-1
+# Instancias EN São Paulo — si te olvidaste que tenías una acá, es lo que te
+# duplica la factura sin querer.
+
+# Listar todas las Regions habilitadas en tu cuenta
+aws ec2 describe-regions --query 'Regions[].RegionName' --output table</code></pre>
+
+        <p>Un ejemplo típico de <strong>bloqueo por región</strong>: pediste una instancia GPU en una región donde no hay stock:</p>
+<pre><code class="language-bash">aws ec2 run-instances --instance-type p4d.24xlarge --region sa-east-1
+# An error occurred (InsufficientInstanceCapacity) when calling RunInstances:
+# We currently do not have sufficient p4d.24xlarge capacity in sa-east-1.
+# Try another AZ, another instance type, or another Region.</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>Hosting global</strong>: app en us-east-1 + CloudFront para latencia mundial &lt; 50 ms.</li>
+          <li><strong>Backup cross-region</strong>: replicación S3 de us-east-1 a eu-west-1 para DR con RPO bajo.</li>
+          <li><strong>Latencia baja regional</strong>: contenido estático servido desde Edge Locations vía CloudFront.</li>
+          <li><strong>Compliance regional</strong>: cumplir GDPR alojando datos <strong>solo</strong> en Regions europeas.</li>
+          <li><strong>High Availability multi-AZ</strong>: RDS con failover automático entre AZs.</li>
+          <li><strong>Deployment blue/green multi-cuenta</strong>: cuentas separadas para dev, staging y prod, gestionadas con AWS Organizations.</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>Nunca uses la cuenta root para el día a día</strong>. Solo para tareas específicas donde no hay otra opción.</li>
+          <li>Habilitá <strong>MFA en root y en todos los IAM users</strong>. Sin excepciones.</li>
+          <li>Configurá <strong>AWS Budgets</strong> con alertas al 50%, 80% y 100%.</li>
+          <li><strong>Tageá todos los recursos</strong> con al menos: <code>owner</code>, <code>env</code>, <code>project</code>, <code>cost-center</code>.</li>
+          <li>Usá <strong>AWS Organizations</strong> con cuentas separadas por ambiente (dev/staging/prod).</li>
+          <li>Habilitá <strong>CloudTrail</strong> en todas las Regions para tener auditoría completa.</li>
+          <li>Definí una <strong>Region primaria</strong> y trabajá siempre ahí; usá secundarias solo con propósito claro.</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Usar root para trabajar</div>
+          <p>Si te comprometen esas credenciales, te vaciaron la cuenta. Bloqueá esa access key del root, borrá su access key si existe y trabajá siempre con IAM.</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Olvidar la región</div>
+          <p>Creaste una EC2 en <code>us-east-2</code> por error, no la ves en la consola porque estás viendo <code>us-east-1</code>, la seguís pagando. Usá <code>aws ec2 describe-regions</code> y auditá periódicamente todas las regiones donde tenés recursos.</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ No habilitar MFA</div>
+          <p>Es 30 segundos de configuración que evitan 90% de los account takeovers. Sin MFA, cualquier phishing te compromete la cuenta.</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Dejar policies muy amplias</div>
+          <p><code>AdministratorAccess</code> está bien para aprender, no para producción. Aplicá principio de menor privilegio: los usuarios ven <strong>solo</strong> lo que necesitan.</p>
+        </div>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p><strong>Objetivo</strong>: instalar AWS CLI, crear un IAM user con MFA y explorar recursos por Region. · <strong>Requisitos previos</strong>: cuenta AWS del módulo 01. · <strong>Duración estimada</strong>: 20 min.</p>
+        <ol class="steps">
+          <li>
+            <h4>Paso 1 — Instalar AWS CLI v2</h4>
+<pre><code class="language-bash"># macOS
+brew install awscli
+
+# Linux
+curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+unzip awscliv2.zip &amp;&amp; sudo ./aws/install
+
+# Windows
+msiexec.exe /i https://awscli.amazonaws.com/AWSCLIV2.msi
+
+aws --version</code></pre>
+          </li>
+          <li>
+            <h4>Paso 2 — Crear un IAM user "developer"</h4>
+            <p>En la consola: IAM → Users → Create user → nombre <code>dev-eescobar</code>. Attach policies: <code>PowerUserAccess</code> (más restrictivo que Admin). Habilitá "Access key" para CLI.</p>
+          </li>
+          <li>
+            <h4>Paso 3 — Habilitar MFA en ese user</h4>
+            <p>Users → <code>dev-eescobar</code> → Security credentials → Assign MFA device. Escaneá el QR con Google Authenticator o Authy.</p>
+            <div class="callout callout--warning"><div class="callout__title">⚠️ Solución de errores</div><p>Si al asignar MFA te pide dos códigos consecutivos, esperá 30s entre uno y otro (código actual y el siguiente).</p></div>
+          </li>
+          <li>
+            <h4>Paso 4 — Crear un perfil CLI para el nuevo user</h4>
+<pre><code class="language-bash">aws configure --profile dev
+# Ingresá la nueva Access Key ID y Secret
+# Region: us-east-1
+
+# Usarlo:
+aws sts get-caller-identity --profile dev</code></pre>
+          </li>
+          <li>
+            <h4>Paso 5 — Listar recursos por Region</h4>
+<pre><code class="language-bash">aws ec2 describe-regions --profile dev --output table
+
+# Contar instancias por región
+for r in us-east-1 sa-east-1 eu-west-1; do
+  echo "Region: $r"
+  aws ec2 describe-instances --region $r --profile dev \
+    --query 'Reservations[].Instances[].InstanceId' --output text
+done</code></pre>
+          </li>
+          <li>
+            <h4>Paso 6 — Crear un bucket S3 en tu Region preferida</h4>
+<pre><code class="language-bash">aws s3 mb s3://awslh-test-eescobar-$(date +%s) --region us-east-1 --profile dev
+aws s3 ls --profile dev</code></pre>
+          </li>
+        </ol>
+        <div class="callout callout--success"><div class="callout__title">✅ Resultado esperado</div><p>Un IAM user con MFA operativo, CLI configurada con perfil <code>dev</code>, exploración de todas tus Regions y un bucket S3 creado con éxito.</p></div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="1">
+          <p class="quiz__question">¿Qué es una Availability Zone (AZ) en AWS?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Una Region entera, sinónimo intercambiable.</button></li>
+            <li><button class="quiz__option">Uno o más data centers físicos independientes dentro de una Region, con energía y red aisladas.</button></li>
+            <li><button class="quiz__option">Un Edge Location cercano al usuario.</button></li>
+            <li><button class="quiz__option">Un tipo de instancia EC2 especial.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Una AZ es un grupo de data centers físicamente separados dentro de la misma Region, diseñados para fallar de forma independiente." data-feedback-wrong="Volvé al diagrama. Region = país; AZ = terminal aislada dentro de esa Region."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>AWS = 200+ servicios + red global con <strong>Regions</strong>, <strong>AZs</strong> y <strong>Edge Locations</strong>.</li>
+            <li>Una Region tiene mínimo <strong>3 AZs</strong> físicamente separadas para HA.</li>
+            <li><strong>Root user solo para lo esencial</strong>; todo el trabajo diario con IAM + MFA.</li>
+            <li>Modelo de responsabilidad compartida: AWS asegura la nube, vos asegurás lo que ponés en ella.</li>
+            <li>Todo servicio tiene <strong>Region</strong>: cuidado con dispersar recursos que no encontrás después.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="01-cloud-computing.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">Cloud Computing</span>
+          </a>
+          <a href="03-serverless.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">Serverless</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

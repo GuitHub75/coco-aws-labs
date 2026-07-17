@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>12. CloudWatch · AWS Learning Hub</title>
+  <meta name="description" content="Observabilidad en AWS con CloudWatch: Logs, Metrics, Alarms, Dashboards e Insights para debug, monitoreo y alertas." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:cloudwatch">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 12</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">12 · CloudWatch</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">12</span>
+            <span>· ⏱ 30 min · 🎯 Intermedio</span>
+          </div>
+          <h1>CloudWatch — Observabilidad en AWS</h1>
+          <p class="module-header__lead">Sin observabilidad no hay operación posible. CloudWatch es la caja de herramientas oficial de AWS para ver qué está pasando en tus servicios: logs, métricas, alarmas y dashboards. Un sistema con CloudWatch bien configurado te avisa antes de que se rompa; sin él, te enterás por Twitter.</p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">Observabilidad</span>
+            <span class="tag tag--blue">Intermedio</span>
+            <span class="tag">Operación</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p><strong>Amazon CloudWatch</strong> es la suite oficial de observabilidad de AWS. Bajo un mismo paraguas convive un ecosistema de componentes: <strong>Logs</strong> (registro textual), <strong>Metrics</strong> (series temporales numéricas), <strong>Alarms</strong> (disparadores sobre métricas), <strong>Dashboards</strong> (visualización), <strong>Logs Insights</strong> (query language para logs), <strong>Synthetics</strong> (probes activos) y <strong>Contributor Insights</strong> (análisis de top-N). Antes existía también <em>CloudWatch Events</em>, que hoy se transformó en <strong>Amazon EventBridge</strong>.</p>
+
+        <p>La regla de oro es "los tres pilares de la observabilidad": <em>logs, métricas y traces</em>. CloudWatch cubre los dos primeros nativamente, y para traces se combina con AWS X-Ray. Sin observabilidad no podés diagnosticar producción; con ella podés detectar anomalías antes de que impacten al usuario, medir SLIs/SLOs y hacer post-mortems basados en evidencia.</p>
+
+        <h3 id="logs">CloudWatch Logs</h3>
+        <p>Los logs se organizan en <strong>Log Groups</strong> (contenedor por aplicación o servicio, ej. <code>/aws/lambda/mi-funcion</code>) y <strong>Log Streams</strong> (una secuencia de eventos, típicamente por instancia o container). Cualquier cosa que escribas a <code>stdout</code> o <code>stderr</code> en Lambda, ECS o EC2 con el agente instalado termina en un Log Group.</p>
+
+        <p>Un detalle económico crítico: el <strong>retention</strong> de un Log Group por defecto es <em>Never Expire</em>. Es decir, los logs se acumulan indefinidamente y AWS te cobra almacenamiento a perpetuidad. En un sistema mediano esto se vuelve carísimo. Configurá siempre el retention (típicamente 30, 90 o 180 días) según necesidades de compliance.</p>
+
+        <p><strong>CloudWatch Logs Insights</strong> es un query language potente para explorar logs. Podés filtrar, agregar, calcular percentiles y visualizar resultados sin exportar a otro sistema. Es la herramienta que reemplaza al viejo "SSH al servidor y <code>grep</code> en el log" y es fundamental para debugging en producción.</p>
+
+        <h3 id="metrics">Metrics y Alarms</h3>
+        <p>Las <strong>Metrics</strong> son series temporales numéricas identificadas por <em>Namespace</em> (ej. <code>AWS/Lambda</code>, <code>AWS/ApiGateway</code>) y <em>Dimensions</em> (pares clave-valor como <code>FunctionName=mi-fn</code>). Cada servicio AWS publica métricas propias automáticamente (Invocations, Errors, Duration en Lambda; 4XXError, Latency en API Gateway). Podés también publicar métricas custom desde tu código con <code>PutMetricData</code> o —más eficiente— usando <em>Embedded Metric Format (EMF)</em>, que emite JSON en tus logs y CloudWatch extrae las métricas.</p>
+
+        <p>Una <strong>Alarm</strong> vigila una métrica y dispara acciones cuando cruza un umbral. Se define con: qué métrica mirar, qué estadística (Sum, Avg, p99), en qué período (60s, 5min), cuántos períodos evaluar y qué umbral aplicar. Cuando se activa (state <em>ALARM</em>) puede publicar en un <em>SNS Topic</em>, disparar autoscaling, ejecutar acciones EC2 o llamar a una Lambda. El estado tiene tres valores: <em>OK</em>, <em>ALARM</em>, <em>INSUFFICIENT_DATA</em>.</p>
+
+        <p>El poder real aparece cuando combinás alarmas con <strong>SNS</strong> (para notificaciones a email/SMS/Slack/PagerDuty) y con <strong>runbooks</strong> automáticos (una Lambda que ejecuta un rollback cuando la alarma de errores se dispara). Ese es el paso de "monitoreo" a "operaciones automatizadas".</p>
+
+        <h3>Dashboards e Insights</h3>
+        <p>Los <strong>Dashboards</strong> combinan widgets de métricas, logs y alarmas en una única vista. Se definen como JSON (lo cual permite versionarlos en Git) y sirven tanto para paneles operativos ("el estado de mi API en tiempo real") como para paneles de negocio ("cuántas ventas por hora"). <strong>Contributor Insights</strong> te muestra los top-N de un patrón (ej. top 10 IPs por errores 5XX) sin escribir código.</p>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy">
+          <span class="analogy__label">Analogía cotidiana</span>
+          <p>CloudWatch es la <strong>caja negra de un avión</strong>. Registra continuamente todo: velocidad, altitud, comandos de la cabina, comunicaciones (métricas y logs). Si el vuelo sale mal, los investigadores tienen evidencia objetiva para reconstruir qué pasó. Además, <em>durante</em> el vuelo, algunos sensores tienen alarmas automáticas que le avisan al piloto (Alarms → SNS) antes de que un problema se vuelva incidente. Un sistema sin CloudWatch es un avión sin caja negra y sin panel de instrumentos: podés estar en llamas y no enterarte hasta que el humo llegue a la cabina.</p>
+        </div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+flowchart LR
+    L[Lambda Function] -->|stdout/stderr| LG[Log Group<br/>/aws/lambda/mi-fn]
+    LG --> LS[Log Streams]
+    LG -->|extract via EMF/filters| M[Metric: Errors]
+    L -.->|automatic| M2[Metric: Invocations,<br/>Duration]
+
+    M --> A[Alarm: Errors&gt;=1]
+    A -->|state ALARM| SNS[SNS Topic]
+    SNS --> Email[📧 Email]
+    SNS --> Slack[💬 Slack]
+    SNS --> PD[📟 PagerDuty]
+
+    LG -.->|query| CI[Logs Insights<br/>fields, filter, stats]
+
+    style A fill:#fecaca,stroke:#dc2626
+    style SNS fill:#fef3c7,stroke:#f59e0b
+          </div>
+          <div class="diagram__caption">Fig. 1 — Los logs fluyen a un Log Group, las métricas se publican automáticamente o se extraen de los logs, las alarmas vigilan métricas y notifican vía SNS. Insights permite consultar los logs de forma interactiva.</div>
+        </div>
+        <p>El grafo captura los dos flujos principales. Por un lado, todo lo que la Lambda imprime en stdout entra a un Log Group; desde ahí se puede consultar con Insights o extraer métricas custom. Por otro lado, ciertas métricas (automáticas o custom) alimentan alarmas que —al cruzar el umbral— empujan a un SNS topic, el cual distribuye la notificación a los canales configurados. Ese es el ciclo típico "log → métrica → alarma → alerta humana o automatizada".</p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+
+        <p>Un log estructurado en JSON es el estándar profesional: es parseable por Insights sin regex frágiles.</p>
+        <pre><code class="language-javascript">// Log estructurado: siempre JSON, siempre level
+console.log(JSON.stringify({
+  level: 'info',
+  event: 'user.created',
+  userId: '123',
+  requestId: context.awsRequestId,
+  durationMs: Date.now() - start,
+}));
+</code></pre>
+
+        <p>Para seguir logs de una Lambda en vivo desde la terminal:</p>
+        <pre><code class="language-bash"># Tail en tiempo real
+aws logs tail /aws/lambda/mi-fn --follow
+
+# Solo los últimos 5 minutos con formato corto
+aws logs tail /aws/lambda/mi-fn --since 5m --format short
+
+# Filtrando por texto
+aws logs tail /aws/lambda/mi-fn --follow --filter-pattern 'ERROR'
+</code></pre>
+
+        <p>Un query típico en <strong>CloudWatch Logs Insights</strong> para ver errores recientes:</p>
+        <pre><code class="language-sql">fields @timestamp, @message, userId, requestId
+| filter level = "error"
+| sort @timestamp desc
+| limit 20
+</code></pre>
+
+        <p>Y para calcular p50/p95/p99 de latencia a partir de logs estructurados:</p>
+        <pre><code class="language-sql">fields durationMs
+| filter event = "http.response"
+| stats
+    pct(durationMs, 50) as p50,
+    pct(durationMs, 95) as p95,
+    pct(durationMs, 99) as p99,
+    count() as requests
+  by bin(1m)
+</code></pre>
+
+        <p>Una alarma declarada en SAM que se dispara al primer error de la Lambda:</p>
+        <pre><code class="language-yaml">ErrorAlarm:
+  Type: AWS::CloudWatch::Alarm
+  Properties:
+    AlarmName: !Sub "${AWS::StackName}-errors"
+    AlarmDescription: "Errores en la Lambda principal"
+    MetricName: Errors
+    Namespace: AWS/Lambda
+    Statistic: Sum
+    Period: 60
+    EvaluationPeriods: 1
+    Threshold: 1
+    ComparisonOperator: GreaterThanOrEqualToThreshold
+    TreatMissingData: notBreaching
+    AlarmActions:
+      - !Ref AlertsTopic
+    Dimensions:
+      - Name: FunctionName
+        Value: !Ref MyFn
+</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>Debugging en producción:</strong> reproducir un bug sin acceso al servidor. Insights + <code>requestId</code> = viaje en el tiempo.</li>
+          <li><strong>Alertas de errores:</strong> "avisame en Slack cuando la tasa de 5XX supere el 1% en 5 minutos" con Alarm → SNS → Chatbot.</li>
+          <li><strong>Dashboards de negocio:</strong> panel con órdenes/hora, revenue por país, top productos, actualizado en vivo desde EMF.</li>
+          <li><strong>Auditoría y compliance:</strong> retención de logs de aplicación y CloudTrail (API calls) por 1 año para cumplir SOC2/ISO 27001.</li>
+          <li><strong>Autoscaling reactivo:</strong> alarma sobre <code>CPUUtilization</code> promedio &gt;70% en 5 min → Auto Scaling agrega instancias.</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>Log estructurado (JSON) siempre:</strong> claves consistentes (<code>level</code>, <code>event</code>, <code>requestId</code>) hacen que Insights sea usable.</li>
+          <li><strong>Level configurable por env var:</strong> <code>LOG_LEVEL=debug</code> en dev, <code>info</code> o <code>warn</code> en prod.</li>
+          <li><strong>Retention explícito:</strong> nunca dejes retention infinito. 30-90 días para logs de aplicación, 1 año para auditoría.</li>
+          <li><strong>Alarms con acción real:</strong> una alarma sin destinatario no sirve. SNS → email/Slack/PagerDuty, siempre.</li>
+          <li><strong>Alarms compuestas:</strong> combiná varias métricas para reducir ruido (ej. dispará solo si <em>errores &gt; N</em> Y <em>tráfico &gt; M</em>).</li>
+          <li><strong>Insights queries guardadas:</strong> guardá los queries típicos ("errores de la última hora por usuario") en el árbol de Saved Queries.</li>
+          <li><strong>Métricas custom con EMF:</strong> más barato y con menos latencia que <code>PutMetricData</code> directo.</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <ul>
+          <li><strong>Loguear secretos:</strong> passwords, tokens, JWT, tarjetas. Los logs no son "temporales", quedan meses en S3.</li>
+          <li><strong>Retención infinita:</strong> te comé el presupuesto sin que lo notes hasta la factura de fin de mes.</li>
+          <li><strong>Usar logs para calcular métricas críticas:</strong> Insights es genial para exploración, pero para SLIs usá métricas nativas o EMF; son más rápidas y consistentes.</li>
+          <li><strong>Alarmas sin AlarmActions:</strong> el estado cambia a ALARM y nadie se entera. Un panel bonito no reemplaza una notificación.</li>
+          <li><strong>Alarmas sin <code>TreatMissingData</code> definido:</strong> si tu Lambda no se ejecuta nunca en 5 min, el default "missing = ALARM" te va a spammear.</li>
+          <li><strong>Log level "debug" en producción:</strong> volumen absurdo y factura por las nubes. En prod, <em>info</em> como máximo.</li>
+        </ul>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p><strong>Objetivo:</strong> invocar una Lambda existente, inspeccionar sus logs con la CLI, ejecutar un query en Insights y crear una alarma manual con notificación por email. <strong>Requisitos previos:</strong> tener una Lambda deployada (por ejemplo la del módulo 08 hello-world). <strong>Duración:</strong> ~20 min.</p>
+        <ol class="steps">
+          <li>
+            <h4>Paso 1 - Invocar la Lambda</h4>
+            <p>Generamos algunos eventos:</p>
+            <pre><code class="language-bash">for i in 1 2 3 4 5; do
+  aws lambda invoke --function-name mi-fn --payload '{}' /tmp/out.json
+done</code></pre>
+          </li>
+          <li>
+            <h4>Paso 2 - Ver los logs en tiempo real</h4>
+            <p>Volvé a invocar en otra terminal mientras corrés:</p>
+            <pre><code class="language-bash">aws logs tail /aws/lambda/mi-fn --follow --format short</code></pre>
+          </li>
+          <li>
+            <h4>Paso 3 - Configurar retención a 30 días</h4>
+            <p>Reducir el costo a largo plazo:</p>
+            <pre><code class="language-bash">aws logs put-retention-policy \
+  --log-group-name /aws/lambda/mi-fn \
+  --retention-in-days 30</code></pre>
+          </li>
+          <li>
+            <h4>Paso 4 - Correr un query en Insights</h4>
+            <p>En la consola: CloudWatch → Logs Insights → seleccioná el log group → pegá:</p>
+            <pre><code class="language-sql">fields @timestamp, @message
+| sort @timestamp desc
+| limit 20</code></pre>
+            <p>Presioná <em>Run</em>. Deberías ver los últimos eventos.</p>
+          </li>
+          <li>
+            <h4>Paso 5 - Crear un SNS Topic para las alertas</h4>
+            <pre><code class="language-bash">aws sns create-topic --name lambda-alerts
+# Copiá el TopicArn de la salida
+aws sns subscribe \
+  --topic-arn arn:aws:sns:us-east-1:123456789012:lambda-alerts \
+  --protocol email \
+  --notification-endpoint tu@email.com</code></pre>
+            <p>Confirmá la suscripción en tu bandeja de entrada.</p>
+          </li>
+          <li>
+            <h4>Paso 6 - Crear la alarma</h4>
+            <pre><code class="language-bash">aws cloudwatch put-metric-alarm \
+  --alarm-name mi-fn-errors \
+  --metric-name Errors --namespace AWS/Lambda \
+  --statistic Sum --period 60 --evaluation-periods 1 \
+  --threshold 1 --comparison-operator GreaterThanOrEqualToThreshold \
+  --dimensions Name=FunctionName,Value=mi-fn \
+  --alarm-actions arn:aws:sns:us-east-1:123456789012:lambda-alerts</code></pre>
+          </li>
+          <li>
+            <h4>Paso 7 - Forzar un error para verificar</h4>
+            <p>Modificá temporalmente la Lambda para que arroje una excepción, invocala y esperá ~1 min. Deberías recibir un email de CloudWatch. Después restaurá el código.</p>
+          </li>
+        </ol>
+        <div class="callout callout--success">
+          <div class="callout__title">✅ Resultado esperado</div>
+          <p>Ves los logs en tu terminal, corrés queries en Insights y recibís un email cuando la métrica <em>Errors</em> supera el umbral. Con estos tres bloques (logs + queries + alarms) tenés el 80% de la observabilidad práctica que necesita cualquier proyecto serverless.</p>
+        </div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="2">
+          <p class="quiz__question">Escribís <code>console.log("hola")</code> dentro de una función Lambda. ¿Dónde termina esa línea de log?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">En un archivo local del container Lambda que se borra al terminar.</button></li>
+            <li><button class="quiz__option">En un bucket S3 creado automáticamente por AWS.</button></li>
+            <li><button class="quiz__option">En un Log Group de CloudWatch Logs llamado <code>/aws/lambda/&lt;nombre-funcion&gt;</code>.</button></li>
+            <li><button class="quiz__option">En la métrica <code>AWS/Lambda/Invocations</code>.</button></li>
+          </ul>
+          <div class="quiz__feedback"
+               data-feedback-correct="¡Correcto! Todo lo que Lambda escribe a stdout/stderr se envía automáticamente al Log Group /aws/lambda/&lt;nombre&gt;. Desde ahí lo podés ver con aws logs tail o con Insights."
+               data-feedback-wrong="Recordá que Lambda tiene integración nativa con CloudWatch Logs. No hace falta configurar nada: stdout va directo al Log Group /aws/lambda/&lt;funcion&gt;."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>CloudWatch = suite de observabilidad: Logs, Metrics, Alarms, Dashboards, Insights.</li>
+            <li>Log Groups agrupan logs por app/servicio; siempre configurá retention (default INFINITE = 💸).</li>
+            <li>Log estructurado (JSON) hace que Insights sea potente y consultas rápidas.</li>
+            <li>Métricas nativas + custom (EMF preferido). Alarms sobre métricas + SNS = alertas reales.</li>
+            <li>El objetivo no es "tener logs", es "poder responder preguntas de producción en minutos".</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="11-iam.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">IAM</span>
+          </a>
+          <a href="13-git.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">Git</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

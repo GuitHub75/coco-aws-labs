@@ -1,0 +1,11 @@
+/* ==========================================================================
+   AWS Learning Hub — main stylesheet aggregator
+   Import order matters: tokens → base → layout → components → syntax theme.
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@import url('./variables.css');
+@import url('./base.css');
+@import url('./layout.css');
+@import url('./components.css');
+@import url('./prism-theme.css');

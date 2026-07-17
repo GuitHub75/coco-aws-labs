@@ -1,0 +1,91 @@
+/* Custom Prism.js theme aligned with AWS Learning Hub palette */
+
+code[class*="language-"],
+pre[class*="language-"] {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  text-align: left;
+  white-space: pre;
+  word-spacing: normal;
+  word-break: normal;
+  word-wrap: normal;
+  line-height: 1.55;
+  tab-size: 2;
+  hyphens: none;
+  background: var(--bg-code);
+}
+
+pre[class*="language-"] {
+  padding: var(--sp-4);
+  overflow: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+}
+
+:not(pre) > code[class*="language-"] {
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  white-space: normal;
+}
+
+.token.comment,
+.token.prolog,
+.token.doctype,
+.token.cdata { color: #6a737d; font-style: italic; }
+
+.token.punctuation { color: var(--text-secondary); }
+
+.token.property,
+.token.tag,
+.token.boolean,
+.token.number,
+.token.constant,
+.token.symbol,
+.token.deleted { color: #d13212; }
+
+.token.selector,
+.token.attr-name,
+.token.string,
+.token.char,
+.token.builtin,
+.token.inserted { color: #1b8f2c; }
+
+.token.operator,
+.token.entity,
+.token.url,
+.language-css .token.string,
+.style .token.string { color: var(--aws-orange-dark); }
+
+.token.atrule,
+.token.attr-value,
+.token.keyword { color: #146eb4; font-weight: 600; }
+
+.token.function,
+.token.class-name { color: #7c3aed; }
+
+.token.regex,
+.token.important,
+.token.variable { color: var(--aws-orange-dark); }
+
+.token.important,
+.token.bold { font-weight: 700; }
+.token.italic { font-style: italic; }
+
+/* Dark mode tweaks */
+[data-theme='dark'] .token.comment { color: #8b949e; }
+[data-theme='dark'] .token.punctuation { color: #c9d1d9; }
+[data-theme='dark'] .token.property,
+[data-theme='dark'] .token.tag,
+[data-theme='dark'] .token.boolean,
+[data-theme='dark'] .token.number,
+[data-theme='dark'] .token.constant { color: #ff7b72; }
+[data-theme='dark'] .token.selector,
+[data-theme='dark'] .token.attr-name,
+[data-theme='dark'] .token.string,
+[data-theme='dark'] .token.char { color: #7ee787; }
+[data-theme='dark'] .token.atrule,
+[data-theme='dark'] .token.attr-value,
+[data-theme='dark'] .token.keyword { color: #79c0ff; }
+[data-theme='dark'] .token.function,
+[data-theme='dark'] .token.class-name { color: #d2a8ff; }

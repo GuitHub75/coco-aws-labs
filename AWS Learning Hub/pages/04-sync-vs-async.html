@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>04. Sync vs Async · AWS Learning Hub</title>
+  <meta name="description" content="Comunicación sincrónica vs asincrónica: diferencias, patrones, servicios AWS y cuándo usar cada uno." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:sync-vs-async">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 04</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">04 · Sync vs Async</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">04</span>
+            <span>· ⏱ 22 min · 🎯 Principiante</span>
+          </div>
+          <h1>Sync vs Async</h1>
+          <p class="module-header__lead">Elegir entre comunicación sincrónica y asincrónica es una de las decisiones arquitectónicas con más impacto en escalabilidad, resiliencia y experiencia de usuario. Este módulo te da las pautas para no equivocarte.</p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">Concepto</span>
+            <span class="tag tag--blue">Principiante</span>
+            <span class="tag">Patrones</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p>La <strong>comunicación sincrónica</strong> (sync) es aquella donde el emisor <em>espera</em> la respuesta del receptor antes de continuar. La <strong>asincrónica</strong> (async), en cambio, deja el mensaje "en algún lado" y sigue su vida: la respuesta llega después (o no llega nunca directamente, sino que dispara otro flujo).</p>
+
+        <h3>Características</h3>
+        <ul>
+          <li><strong>Sincrónico</strong>: request-response acoplado en el tiempo. Baja latencia percibida si el downstream responde rápido. Frágil ante fallas del downstream (si cae, tu request falla).</li>
+          <li><strong>Asincrónico</strong>: desacoplamiento temporal. Alta tolerancia a fallas y picos: si el downstream está lento, los mensajes se acumulan en la cola sin perderse. Latencia total mayor, pero throughput superior.</li>
+        </ul>
+
+        <div class="callout callout--info">
+          <div class="callout__title">💡 Regla rápida</div>
+          <p>Si el usuario está mirando la pantalla esperando ver el resultado, casi siempre es sync. Si el usuario ya se olvidó del pedido, es async.</p>
+        </div>
+
+        <h3>Latencia, throughput y error handling</h3>
+        <p><strong>Latencia</strong>: sync tiene latencia end-to-end acotada por el downstream más lento. Async puede tener latencia total muy alta pero <em>percibida</em> baja (el user no espera).</p>
+        <p><strong>Throughput</strong>: async permite absorber picos que sync no soporta. Un endpoint sync que aguanta 100 rps con backend lento colapsa a 200 rps; una cola SQS acepta ráfagas de 10k mensajes/segundo sin sudar.</p>
+        <p><strong>Error handling</strong>: en sync, los errores viajan al cliente inmediatamente (HTTP 5xx). En async, los errores se manejan con <em>retries automáticos</em>, <em>Dead Letter Queues (DLQ)</em> y <em>alertas</em>.</p>
+
+        <h3>Backpressure</h3>
+        <p><strong>Backpressure</strong> es el mecanismo por el cual el sistema receptor le "avisa" al emisor que está saturado. En sync suele traducirse en throttling (HTTP 429) o timeouts; en async, la cola crece —lo que da tiempo a escalar consumers o disparar alertas antes de que colapse.</p>
+
+        <h3>Servicios AWS típicos</h3>
+        <p><strong>Sync</strong>: API Gateway → Lambda, Application Load Balancer → EC2/Fargate, Cognito login, SigV4 API calls al SDK.</p>
+        <p><strong>Async</strong>: S3 event → Lambda, SQS → Lambda, SNS → SQS → Lambda, EventBridge rules → múltiples targets, Kinesis Data Streams, DynamoDB Streams, Step Functions (Standard Workflows).</p>
+
+        <h3>Patrones comunes</h3>
+        <ul>
+          <li><strong>Request-Response</strong> (sync): cliente hace HTTP y espera respuesta.</li>
+          <li><strong>Fire-and-Forget</strong> (async): mandás el mensaje, no esperás respuesta.</li>
+          <li><strong>Publish-Subscribe</strong> (async): un publisher, N subscribers. SNS es el ejemplo canónico.</li>
+          <li><strong>Event Sourcing</strong> (async): la fuente de verdad es el stream de eventos; el estado se deriva.</li>
+          <li><strong>Saga</strong> (async): transacciones distribuidas coordinadas por eventos con compensación.</li>
+        </ul>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy">
+          <span class="analogy__label">Analogía cotidiana</span>
+          <p><strong>Llamada telefónica (sync)</strong>: llamás a un amigo, él <em>tiene que</em> atender para que exista la comunicación. Si está ocupado o no atiende, tu llamada falla. Pero si atiende, tenés respuesta inmediata. La conversación es en tiempo real.</p>
+          <p><strong>WhatsApp (async)</strong>: mandás el mensaje y seguís con tu vida. Tu amigo lo lee cuando puede. Vos no quedás bloqueado esperando. Si no tiene señal ahora, WhatsApp guarda el mensaje y lo entrega cuando la recupere. Podés mandar 30 mensajes en fila sin colapsar nada.</p>
+          <p>Elegís según urgencia y contexto: si es una emergencia médica, llamada; si es "che, mandame la foto del asado", WhatsApp.</p>
+        </div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant Cliente
+    participant APIGW as API Gateway
+    participant Lambda
+    participant DB as DynamoDB
+
+    Note over Cliente,DB: Flujo SÍNCRONO
+    Cliente-&gt;&gt;APIGW: POST /order
+    APIGW-&gt;&gt;Lambda: invoke (sync)
+    Lambda-&gt;&gt;DB: PutItem
+    DB--&gt;&gt;Lambda: OK
+    Lambda--&gt;&gt;APIGW: 201 Created
+    APIGW--&gt;&gt;Cliente: 201 Created
+          </div>
+          <div class="diagram__caption">Fig. 1 — Flujo sincrónico: cliente espera la respuesta end-to-end.</div>
+        </div>
+
+        <div class="diagram">
+          <div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant Cliente
+    participant APIGW as API Gateway
+    participant SQS
+    participant Worker as Lambda Worker
+    participant DB as DynamoDB
+
+    Note over Cliente,DB: Flujo ASÍNCRONO
+    Cliente-&gt;&gt;APIGW: POST /order
+    APIGW-&gt;&gt;SQS: SendMessage
+    SQS--&gt;&gt;APIGW: MessageId
+    APIGW--&gt;&gt;Cliente: 202 Accepted
+    Note right of Cliente: Cliente ya siguió su vida
+    SQS-&gt;&gt;Worker: poll
+    Worker-&gt;&gt;DB: PutItem
+    DB--&gt;&gt;Worker: OK
+    Worker--&gt;&gt;SQS: DeleteMessage
+          </div>
+          <div class="diagram__caption">Fig. 2 — Flujo asincrónico: el cliente recibe un 202 y el procesamiento continúa en background.</div>
+        </div>
+        <p>En el flujo sincrónico, el cliente queda bloqueado durante toda la cadena: si DynamoDB tarda 2s, el usuario ve un loader por 2s. En el flujo asincrónico, el cliente recibe un <code>202 Accepted</code> apenas SQS confirma el encolado —típicamente en menos de 50 ms—, y el worker procesa el mensaje cuando puede. Si el worker falla, el mensaje vuelve a la cola y se reintenta; si falla persistentemente, va a una DLQ. El precio de ese confort es que el cliente no sabe todavía si el pedido "se procesó bien": tiene que consultarlo aparte o recibir una notificación.</p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+        <p>Sync: un handler Lambda que llama a otra API y espera:</p>
+<pre><code class="language-javascript">// Handler sync: bloquea hasta tener la respuesta
+export const handler = async (event) =&gt; {
+  const res = await fetch('https://api.dolarapi.com/v1/dolares/oficial');
+  const data = await res.json();
+  return {
+    statusCode: 200,
+    body: JSON.stringify({ compra: data.compra, venta: data.venta })
+  };
+};</code></pre>
+
+        <p>Async: producer que solo encola y se olvida:</p>
+<pre><code class="language-javascript">import { SQSClient, SendMessageCommand } from '@aws-sdk/client-sqs';
+const sqs = new SQSClient({});
+
+// Producer: encola el trabajo y responde 202 inmediatamente
+export const handler = async (event) =&gt; {
+  const order = JSON.parse(event.body);
+  await sqs.send(new SendMessageCommand({
+    QueueUrl: process.env.QUEUE_URL,
+    MessageBody: JSON.stringify(order),
+    MessageAttributes: {
+      orderId: { DataType: 'String', StringValue: order.id }
+    }
+  }));
+  return { statusCode: 202, body: JSON.stringify({ status: 'queued', id: order.id }) };
+};</code></pre>
+
+        <p>Consumer del otro lado: recibe eventos SQS en batch:</p>
+<pre><code class="language-javascript">// Consumer Lambda invocada por SQS event source mapping
+export const handler = async (event) =&gt; {
+  const batchItemFailures = [];
+  for (const record of event.Records) {
+    try {
+      const order = JSON.parse(record.body);
+      await processOrder(order); // idempotente!
+    } catch (err) {
+      console.error('failed', record.messageId, err);
+      batchItemFailures.push({ itemIdentifier: record.messageId });
+    }
+  }
+  return { batchItemFailures };
+};</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>Sync</strong>: login, checkout GetPrice, autocomplete, búsquedas, validación de formularios.</li>
+          <li><strong>Async</strong>: envío de email post-checkout, generación de PDF de factura, ETL nocturno, notificaciones push.</li>
+          <li><strong>Async</strong>: procesamiento de imágenes/video subidos a S3.</li>
+          <li><strong>Async</strong>: sincronización entre microservicios (order-service publica <code>OrderCreated</code>, warehouse y billing lo consumen).</li>
+          <li><strong>Sync + Async combinado</strong>: checkout devuelve 200 con el pedido creado (sync), y en paralelo dispara emails y notificaciones al warehouse (async).</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>Idempotencia obligatoria en async</strong>: SQS puede entregar el mismo mensaje dos veces. Tu consumer <em>debe</em> tolerar duplicados.</li>
+          <li>Configurá siempre una <strong>Dead Letter Queue</strong> para capturar mensajes que fallan repetidamente.</li>
+          <li>Usá <strong>exponential backoff con jitter</strong> en retries.</li>
+          <li><strong>Timeouts realistas en sync</strong>: no dejes que la Lambda espere 30s por un downstream que muere en 3s.</li>
+          <li>Implementá <strong>circuit breakers</strong> para downstreams flakey (patrón de Netflix Hystrix / AWS AppSync resilience).</li>
+          <li>En async, <strong>correlationId en todos los mensajes</strong> para trazar el flujo end-to-end.</li>
+          <li>Distinguí entre <strong>at-least-once</strong>, <strong>at-most-once</strong> y <strong>exactly-once</strong>: SQS es at-least-once por default.</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Mezclar patrones sin criterio</div>
+          <p>Hacer sync lo que debería ser async (mandar 5000 emails en el request handler y devolver 200 después) rompe la UX y consume recursos innecesarios.</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Esperar respuesta en flujos async</div>
+          <p>Diseñaste async y después "polleás" cada segundo la respuesta: perdiste todos los beneficios. Usá WebSockets, callbacks o notificaciones push para avisarle al cliente cuando termine.</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ No manejar duplicados</div>
+          <p>Un mensaje reentregado en un consumer no idempotente duplica el pedido, la carga en la tarjeta o el email. Guardá un <code>idempotencyKey</code> en DynamoDB con TTL.</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Timeouts inconsistentes</div>
+          <p>Si tu API Gateway tiene timeout de 29s pero tu Lambda de 60s, el cliente ya cortó pero la Lambda sigue cobrando. Alineá los timeouts de arriba hacia abajo.</p>
+        </div>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p><strong>Objetivo</strong>: crear una cola SQS y una Lambda consumer, disparar mensajes desde CLI y verificar el procesamiento en CloudWatch. · <strong>Requisitos previos</strong>: cuenta AWS con IAM user. · <strong>Duración estimada</strong>: 25 min.</p>
+        <ol class="steps">
+          <li>
+            <h4>Paso 1 — Crear una cola SQS</h4>
+<pre><code class="language-bash">aws sqs create-queue --queue-name awslh-orders \
+  --attributes '{"VisibilityTimeout":"60","MessageRetentionPeriod":"345600"}' \
+  --region us-east-1
+
+# Guardá la QueueUrl que te devuelve
+aws sqs get-queue-url --queue-name awslh-orders</code></pre>
+          </li>
+          <li>
+            <h4>Paso 2 — Crear una DLQ y configurarla como redrive</h4>
+<pre><code class="language-bash">aws sqs create-queue --queue-name awslh-orders-dlq --region us-east-1
+
+# Copiá el ARN de la DLQ (aws sqs get-queue-attributes ... QueueArn)
+# Luego configurá redrive en la cola principal (maxReceiveCount: 3)</code></pre>
+          </li>
+          <li>
+            <h4>Paso 3 — Crear una Lambda consumer</h4>
+            <p>En consola → Lambda → Create function → <code>awslh-order-consumer</code>. Runtime Node.js 20. Pegá el consumer de la sección "Ejemplos de código". En "Permissions", agregá una policy que permita <code>sqs:ReceiveMessage</code>, <code>DeleteMessage</code>, <code>GetQueueAttributes</code>.</p>
+          </li>
+          <li>
+            <h4>Paso 4 — Conectar la cola a la Lambda</h4>
+            <p>En la Lambda → Add trigger → SQS → seleccioná <code>awslh-orders</code> → Batch size 10 → Enable trigger.</p>
+            <div class="callout callout--warning"><div class="callout__title">⚠️ Solución de errores</div><p>Si te dice "not authorized to perform sqs:ReceiveMessage", falta la policy en el rol de ejecución de la Lambda. Adjuntá <code>AWSLambdaSQSQueueExecutionRole</code>.</p></div>
+          </li>
+          <li>
+            <h4>Paso 5 — Enviar mensajes desde CLI</h4>
+<pre><code class="language-bash">QUEUE_URL=$(aws sqs get-queue-url --queue-name awslh-orders --query QueueUrl --output text)
+
+for i in 1 2 3 4 5; do
+  aws sqs send-message \
+    --queue-url $QUEUE_URL \
+    --message-body "{\"orderId\":\"O-$i\",\"amount\":$((RANDOM % 1000))}"
+done</code></pre>
+          </li>
+          <li>
+            <h4>Paso 6 — Verificar en CloudWatch Logs</h4>
+            <p>Lambda → Monitor → View CloudWatch logs. Deberías ver cinco eventos procesados en batches. Anotá la latencia entre el <code>send-message</code> y el log: es la latencia async típica (bajos milisegundos).</p>
+          </li>
+          <li>
+            <h4>Paso 7 — Forzar un fallo y ver la DLQ</h4>
+            <p>Modificá el consumer para tirar error cuando <code>amount &gt; 500</code>. Volvé a enviar mensajes. Después de 3 reintentos, los que fallan aparecen en <code>awslh-orders-dlq</code>. Verificalo con <code>aws sqs receive-message --queue-url ...-dlq</code>.</p>
+          </li>
+        </ol>
+        <div class="callout callout--success"><div class="callout__title">✅ Resultado esperado</div><p>Una cola SQS enlazada a una Lambda consumer, mensajes procesados en batch, DLQ configurada y probada con un fallo controlado.</p></div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="0">
+          <p class="quiz__question">¿En cuál de estos escenarios conviene claramente usar un patrón async?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">Enviar 10.000 emails de bienvenida después de un signup masivo.</button></li>
+            <li><button class="quiz__option">Validar el token JWT de una request HTTP antes de mostrar la home.</button></li>
+            <li><button class="quiz__option">Consultar el precio actual de un producto para mostrarlo en el carrito.</button></li>
+            <li><button class="quiz__option">Verificar credenciales de login del usuario.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Correcto. Los emails no son urgentes ni bloquean al usuario; ideal para SQS + Lambda consumer con reintentos y DLQ." data-feedback-wrong="Los otros escenarios requieren respuesta inmediata al usuario: son sync por naturaleza."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li><strong>Sync</strong> = espera respuesta, baja latencia percibida, frágil ante fallas del downstream.</li>
+            <li><strong>Async</strong> = desacoplamiento, resiliencia, throughput alto, latencia total mayor pero percibida baja.</li>
+            <li>SQS, SNS, EventBridge, Kinesis, DynamoDB Streams son tus amigos para async en AWS.</li>
+            <li><strong>Idempotencia + DLQ + retries con backoff</strong> son innegociables en async.</li>
+            <li>Si el user espera mirando la pantalla → sync. Si ya se fue a hacer otra cosa → async.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="03-serverless.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">Serverless</span>
+          </a>
+          <a href="05-lambda.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">AWS Lambda</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

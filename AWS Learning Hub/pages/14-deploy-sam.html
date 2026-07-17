@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>14. Deploy con SAM · AWS Learning Hub</title>
+  <meta name="description" content="Deploy de aplicaciones serverless con AWS SAM: sam deploy --guided, samconfig.toml, ambientes múltiples, CI/CD y rollback." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:deploy-sam">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 14</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">14 · Deploy con SAM</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">14</span>
+            <span>· ⏱ 30 min · 🎯 Intermedio</span>
+          </div>
+          <h1>Deploy con SAM — Del laptop a producción</h1>
+          <p class="module-header__lead">Escribir el template SAM es la mitad del trabajo; llevarlo a producción con seguridad, ambientes múltiples y CI/CD es la otra mitad. En este módulo cerramos el círculo: <code>sam deploy</code>, <code>samconfig.toml</code>, deploys por ambiente y pipelines con GitHub Actions.</p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">Serverless</span>
+            <span class="tag tag--blue">Intermedio</span>
+            <span class="tag">CI/CD</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p><strong>AWS SAM (Serverless Application Model)</strong> es un framework de AWS para definir aplicaciones serverless de forma declarativa. Extiende CloudFormation con recursos abreviados (<code>AWS::Serverless::Function</code>, <code>AWS::Serverless::Api</code>, <code>AWS::Serverless::SimpleTable</code>) y una CLI (<code>sam</code>) que automatiza build, empaquetado, deploy y testing local.</p>
+
+        <p>El ciclo de deploy con SAM tiene tres etapas: <strong>build</strong>, <strong>package</strong> y <strong>deploy</strong>. En <code>sam build</code>, la CLI compila cada función según su runtime (transpila TypeScript, instala <code>node_modules</code>, empaqueta el venv de Python) y deja los artefactos en <code>.aws-sam/build/</code>. En <code>sam package</code>, esos artefactos se suben a un bucket S3 y el template original se transforma en uno "expandido" con URLs S3 en lugar de rutas locales. Finalmente <code>sam deploy</code> envía ese template a CloudFormation, que crea o actualiza el <em>stack</em> ejecutando cada cambio de forma transaccional.</p>
+
+        <p>Desde SAM CLI 1.x, <code>sam deploy</code> hace automáticamente el <em>package</em> por vos: solo tenés que correr <code>sam build &amp;&amp; sam deploy</code>. Y la primera vez usás <code>sam deploy --guided</code>, un wizard interactivo que te pregunta los parámetros clave y los guarda en un archivo <code>samconfig.toml</code>.</p>
+
+        <h3><code>samconfig.toml</code> y ambientes múltiples</h3>
+        <p>El archivo <code>samconfig.toml</code> versionado en el repo guarda la configuración de cada deploy: nombre del stack, región, bucket S3 para artefactos, capabilities, parámetros del template. Podés tener múltiples <em>configuration environments</em> —por ejemplo <code>dev</code>, <code>staging</code>, <code>prod</code>— y seleccionarlos con <code>--config-env</code>. Esto habilita el patrón "un template, N ambientes", cada uno con parámetros propios (tabla, dominio, cuenta AWS).</p>
+
+        <p>Cuando <code>sam deploy</code> se ejecuta, CloudFormation genera un <strong>Change Set</strong>: la lista de recursos que va a crear, modificar o eliminar. Por defecto SAM lo aplica automáticamente, pero podés activar <code>confirm_changeset = true</code> para revisar antes de aplicar. En producción esto es <em>casi obligatorio</em>: una modificación innocente en el template puede recrear una tabla y perder datos.</p>
+
+        <h3>Rollback automático</h3>
+        <p>Si un recurso falla durante la creación/actualización del stack, CloudFormation ejecuta <strong>rollback automático</strong>: revierte todos los cambios al último estado consistente conocido. Esta transaccionalidad es la ventaja gigante de usar SAM/CFN sobre scripts imperativos: no terminás con "medio deploy" que hay que limpiar a mano. Podés desactivarlo con <code>--disable-rollback</code> para debug (dejarlo en estado <em>UPDATE_ROLLBACK_FAILED</em> para inspeccionar), pero no es lo habitual.</p>
+
+        <h3>CI/CD con SAM</h3>
+        <p>El deploy manual sirve para experimentar; en producción se automatiza con un pipeline. Los patrones más comunes:</p>
+        <ul>
+          <li><strong>GitHub Actions:</strong> workflow que corre en cada push a <code>main</code> o PR mergeado; usa OIDC para asumir un rol AWS sin claves de largo plazo.</li>
+          <li><strong>CodePipeline + CodeBuild:</strong> pipeline nativo de AWS, útil si querés todo dentro de la cuenta.</li>
+          <li><strong>GitLab CI, Bitbucket Pipelines, Jenkins:</strong> mismo patrón, con distintos runners.</li>
+        </ul>
+        <p>Un pipeline maduro tiene etapas: <em>build</em> → <em>test unitario</em> → <em>deploy dev</em> → <em>tests de humo</em> → <em>aprobación manual</em> → <em>deploy prod</em>. Cross-region y cross-account son extensiones naturales de este patrón: cada stage asume un rol en la cuenta destino.</p>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy">
+          <span class="analogy__label">Analogía cotidiana</span>
+          <p>Deployear con SAM es como <strong>publicar un libro</strong>. Escribís y probás en tu laptop (borrador). Deploy a <em>dev</em> es como un ARC (Advanced Reader Copy): imprimís unas copias para tu equipo, testean, encuentran erratas. Deploy a <em>staging</em> es la prueba de imprenta: idéntica a producción, pero fuera del público. Deploy a <em>prod</em> es la publicación oficial: llega a los lectores reales. Si la imprenta se rompe a mitad de la tirada (fallo de recurso), la editorial (CloudFormation) automáticamente destruye las copias defectuosas y vuelve al último libro válido conocido. Un Change Set es como el galera final: lo revisás antes de dar la orden de imprimir.</p>
+        </div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+flowchart LR
+    Dev[👩‍💻 Local] -->|sam build| Build[.aws-sam/build/]
+    Build -->|sam deploy| S3[S3 Artifacts Bucket]
+    S3 --> CFN[CloudFormation]
+    CFN -->|ChangeSet| CS{Confirmar?}
+    CS -->|yes| Apply[Apply Stack]
+    Apply --> R1[Lambda]
+    Apply --> R2[API Gateway]
+    Apply --> R3[DynamoDB]
+    Apply --> R4[IAM Roles]
+    Apply -->|error| RB[Rollback automático]
+    RB --> PrevState[Estado anterior consistente]
+
+    style CFN fill:#fef3c7,stroke:#f59e0b
+    style RB fill:#fecaca,stroke:#dc2626
+          </div>
+          <div class="diagram__caption">Fig. 1 — De <code>sam build</code> local a un stack CFN en la cuenta AWS: los artefactos van a S3, CFN aplica el Change Set y cualquier fallo dispara rollback automático.</div>
+        </div>
+        <p>El flujo es lineal pero transaccional. <code>sam build</code> prepara los artefactos localmente; <code>sam deploy</code> los sube a S3 y le pide a CloudFormation que sincronice el stack. CFN construye un Change Set, lo aplica y —crítico— si algo falla revierte todo. El resultado final es "todo aplicado con éxito" o "nada aplicado", nunca un estado intermedio inconsistente.</p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+
+        <p>Primer deploy interactivo:</p>
+        <pre><code class="language-bash">sam build
+sam deploy --guided
+
+# El wizard pregunta:
+# Stack Name [sam-app]: hello-app
+# AWS Region [us-east-1]: us-east-1
+# Confirm changes before deploy [y/N]: y
+# Allow SAM CLI IAM role creation [Y/n]: y
+# Disable rollback [y/N]: N
+# Save arguments to configuration file [Y/n]: Y
+# SAM configuration file [samconfig.toml]:
+# SAM configuration environment [default]:</code></pre>
+
+        <p>El wizard genera un <code>samconfig.toml</code> similar a este, que podés ampliar para múltiples ambientes:</p>
+        <pre><code class="language-toml">version = 0.1
+
+[default.deploy.parameters]
+stack_name = "hello-app"
+region = "us-east-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+image_repositories = []
+
+[staging.deploy.parameters]
+stack_name = "hello-app-staging"
+region = "us-east-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "Env=staging LogLevel=info"
+
+[prod.deploy.parameters]
+stack_name = "hello-app-prod"
+region = "us-east-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "Env=prod LogLevel=warn"
+tags = "app=hello env=prod owner=team-platform"
+</code></pre>
+
+        <p>Deploys por ambiente:</p>
+        <pre><code class="language-bash"># Dev (perfil default)
+sam build && sam deploy
+
+# Staging
+sam build && sam deploy --config-env staging
+
+# Prod
+sam build && sam deploy --config-env prod</code></pre>
+
+        <p>Un pipeline mínimo en <strong>GitHub Actions</strong> con OIDC (sin claves de largo plazo):</p>
+        <pre><code class="language-yaml">name: Deploy prod
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write   # necesario para OIDC
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gh-actions-deploy
+          aws-region: us-east-1
+
+      - name: Build
+        run: sam build
+
+      - name: Deploy prod
+        run: sam deploy --no-confirm-changeset --no-fail-on-empty-changeset --config-env prod
+</code></pre>
+
+        <p>Inspeccionar y borrar el stack cuando termines de experimentar:</p>
+        <pre><code class="language-bash"># Ver eventos del stack
+aws cloudformation describe-stack-events --stack-name hello-app
+
+# Ver outputs
+sam list stack-outputs --stack-name hello-app
+
+# Delete
+sam delete --stack-name hello-app --no-prompts</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>Releases automatizadas:</strong> cada merge a <code>main</code> deploya a dev; un tag <code>vX.Y.Z</code> deploya a prod.</li>
+          <li><strong>Ambientes múltiples con un solo template:</strong> dev/staging/prod separados por parámetros y (idealmente) cuentas.</li>
+          <li><strong>Disaster recovery:</strong> el template es fuente de verdad; podés recrear la infra completa en otra región en minutos.</li>
+          <li><strong>Ephemeral environments para PRs:</strong> cada PR abre un stack temporal (<code>pr-123</code>) para QA manual; al cerrar el PR se destruye.</li>
+          <li><strong>Blue/Green y Canary:</strong> SAM soporta <code>DeploymentPreference</code> en Lambdas para releases graduales con CloudWatch Alarms como gates.</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li><strong>Pipeline con etapas:</strong> build → unit tests → deploy dev → smoke tests → aprobación → deploy prod. Cada etapa un gate.</li>
+          <li><strong>Cuentas AWS separadas por ambiente:</strong> dev y prod en cuentas distintas. Aislamiento real, blast radius controlado.</li>
+          <li><strong>Change Sets en prod:</strong> <code>confirm_changeset = true</code> siempre. Revisar antes de aplicar.</li>
+          <li><strong>Tags obligatorios:</strong> <code>app</code>, <code>env</code>, <code>owner</code>, <code>cost-center</code>. Fundamental para tracking de costos.</li>
+          <li><strong>Credenciales via OIDC:</strong> desde GitHub Actions/GitLab, nunca uses long-lived Access Keys. OIDC entrega credenciales temporales.</li>
+          <li><strong>Plan de rollback documentado:</strong> saber cómo revertir un deploy fallido en &lt;5 min. Idealmente redeploy del tag anterior.</li>
+          <li><strong>Monitoreo post-deploy:</strong> alarmas de CloudWatch que abortan un deploy canario si suben los errores.</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <ul>
+          <li><strong><code>sam deploy</code> sin <code>sam build</code> previo:</strong> deployás la versión anterior del código y no te das cuenta. Poné ambos siempre juntos en scripts/CI.</li>
+          <li><strong>Credenciales de largo plazo en workflows:</strong> Access Keys guardadas como secrets en GitHub. Si el repo se comparte o filtra, hay que rotar todo. Usá OIDC.</li>
+          <li><strong>No tener plan de rollback:</strong> cuando prod se rompe a las 3 AM, no querés estar averiguando cómo revertir. Escribí el runbook antes.</li>
+          <li><strong>Dev y prod en la misma cuenta:</strong> el blast radius es enorme. Un <code>sam delete</code> mal ejecutado destruye producción.</li>
+          <li><strong>Cambios manuales en la consola sobre recursos gestionados por SAM:</strong> "drift" que rompe el próximo deploy. Todo por template o nada.</li>
+          <li><strong>Ignorar los outputs del stack:</strong> ARNs, URLs, IDs quedan en <code>Outputs</code>. Usalos para tests de humo y pipelines downstream.</li>
+        </ul>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p><strong>Objetivo:</strong> ejecutar el primer deploy con <code>sam deploy --guided</code>, inspeccionar el stack en la consola, hacer un cambio menor y revisar el Change Set antes de aplicarlo. <strong>Requisitos previos:</strong> SAM CLI instalada, AWS CLI configurada, template SAM básico del módulo 08. <strong>Duración:</strong> ~20 min.</p>
+        <ol class="steps">
+          <li>
+            <h4>Paso 1 - Build del proyecto</h4>
+            <pre><code class="language-bash">cd mi-proyecto-sam
+sam build</code></pre>
+            <p>La CLI muestra qué funciones se buildearon y en qué carpeta quedaron los artefactos.</p>
+          </li>
+          <li>
+            <h4>Paso 2 - Deploy guiado</h4>
+            <pre><code class="language-bash">sam deploy --guided</code></pre>
+            <p>Respondé el wizard con nombres razonables. Guardá la configuración en <code>samconfig.toml</code>.</p>
+          </li>
+          <li>
+            <h4>Paso 3 - Verificar el stack en la consola</h4>
+            <p>Andá a <em>CloudFormation → Stacks</em> y hacé click en tu stack. Explorá:</p>
+            <ul>
+              <li>Pestaña <em>Resources</em>: la lista de recursos creados (Lambda, IAM Role, LogGroup…).</li>
+              <li>Pestaña <em>Events</em>: cronología de la creación.</li>
+              <li>Pestaña <em>Outputs</em>: URLs y ARNs para usar downstream.</li>
+            </ul>
+          </li>
+          <li>
+            <h4>Paso 4 - Hacer un cambio menor</h4>
+            <p>Modificá el template para cambiar la memoria de la Lambda de 128 a 256 MB:</p>
+            <pre><code class="language-yaml">MyFn:
+  Type: AWS::Serverless::Function
+  Properties:
+    MemorySize: 256   # antes 128
+    # ... resto igual</code></pre>
+          </li>
+          <li>
+            <h4>Paso 5 - Ver el Change Set sin aplicar</h4>
+            <pre><code class="language-bash">sam deploy --confirm-changeset</code></pre>
+            <p>SAM te muestra la lista de cambios:</p>
+            <pre><code class="language-bash">Operation      LogicalResourceId    ResourceType
+------------   ------------------   ---------------------------
+* Modify       MyFn                 AWS::Lambda::Function</code></pre>
+            <p>Confirmá con <code>y</code> para aplicar, o cancelá con <code>n</code>.</p>
+          </li>
+          <li>
+            <h4>Paso 6 - Configurar un segundo ambiente</h4>
+            <p>Agregá una sección <code>[staging.deploy.parameters]</code> a <code>samconfig.toml</code> y probá:</p>
+            <pre><code class="language-bash">sam deploy --config-env staging</code></pre>
+          </li>
+          <li>
+            <h4>Paso 7 - Limpieza</h4>
+            <pre><code class="language-bash">sam delete --stack-name hello-app --no-prompts
+sam delete --stack-name hello-app-staging --no-prompts</code></pre>
+          </li>
+        </ol>
+        <div class="callout callout--success">
+          <div class="callout__title">✅ Resultado esperado</div>
+          <p>Tenés un <code>samconfig.toml</code> versionado con al menos dos ambientes, deployaste el mismo template a distintos stacks y viste un Change Set en acción. Con esto ya podés armar un pipeline en CI: son las mismas piezas, pero automatizadas.</p>
+        </div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="0">
+          <p class="quiz__question">Es tu primera vez deployando un template SAM y querés que la CLI te guíe respondiendo preguntas y guardando la configuración para reutilizarla. ¿Qué comando usás?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option"><code>sam deploy --guided</code></button></li>
+            <li><button class="quiz__option"><code>sam init --wizard</code></button></li>
+            <li><button class="quiz__option"><code>sam local start-api</code></button></li>
+            <li><button class="quiz__option"><code>aws cloudformation deploy --interactive</code></button></li>
+          </ul>
+          <div class="quiz__feedback"
+               data-feedback-correct="¡Correcto! sam deploy --guided lanza un wizard interactivo que pregunta nombre del stack, región, capacidades y guarda todo en samconfig.toml para próximos deploys."
+               data-feedback-wrong="El wizard interactivo es sam deploy --guided. sam init es para bootstrapear un nuevo proyecto, no para deployar; sam local start-api sirve para invocar la API en tu laptop; aws cloudformation deploy es CLI cruda de CFN sin la ergonomía de SAM."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li><code>sam build</code> + <code>sam deploy</code> son el par obligatorio; primera vez con <code>--guided</code>.</li>
+            <li><code>samconfig.toml</code> versionado con múltiples <em>config-env</em> = un template, N ambientes.</li>
+            <li>CloudFormation aplica Change Sets de forma transaccional: éxito total o rollback automático.</li>
+            <li>CI/CD con GitHub Actions + OIDC = deploys automáticos y seguros, sin Access Keys de largo plazo.</li>
+            <li>Cuentas separadas por ambiente + tags obligatorios + Change Sets manuales en prod = higiene operativa profesional.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="13-git.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">Git</span>
+          </a>
+          <a href="15-dynamodb.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">DynamoDB</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

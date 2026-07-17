@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Virtual Environment
+.venv/
+
+# SAM
+.aws-sam/
+
+# VSCode
+.vscode/
+
+# macOS
+.DS_Store

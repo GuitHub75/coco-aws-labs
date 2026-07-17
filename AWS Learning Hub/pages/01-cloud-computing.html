@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>01. Cloud Computing · AWS Learning Hub</title>
+  <meta name="description" content="Fundamentos de cloud computing: qué es, características esenciales, modelos IaaS/PaaS/SaaS y modelos de despliegue." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+  <script>(function(){var s=localStorage.getItem('awslh:theme');var t=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-page="module:cloud-computing">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="../index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Módulo 01</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="../index.html">Inicio</a><span class="sep"></span>
+          <a href="../roadmap.html">Módulos</a><span class="sep"></span>
+          <span aria-current="page">01 · Cloud Computing</span>
+        </nav>
+
+        <header class="module-header">
+          <div class="module-header__meta">
+            <span class="module-header__num">01</span>
+            <span>· ⏱ 20 min · 🎯 Principiante</span>
+          </div>
+          <h1>Cloud Computing</h1>
+          <p class="module-header__lead">La base sobre la que se apoyan AWS, serverless y todo lo que vamos a ver después. Entender qué es la nube, cómo se paga y qué modelos existen te va a ahorrar meses de confusión y bastantes dólares.</p>
+          <div class="module-header__tags">
+            <span class="tag tag--orange">Fundamento</span>
+            <span class="tag tag--blue">Principiante</span>
+            <span class="tag">Teoría</span>
+          </div>
+        </header>
+
+        <div class="toc">
+          <h4>En este módulo</h4>
+          <ul>
+            <li><a href="#teoria">Teoría</a></li>
+            <li><a href="#analogia">Analogía</a></li>
+            <li><a href="#diagrama">Diagrama</a></li>
+            <li><a href="#codigo">Ejemplos de código</a></li>
+            <li><a href="#casos-uso">Casos de uso</a></li>
+            <li><a href="#buenas-practicas">Buenas prácticas</a></li>
+            <li><a href="#errores">Errores comunes</a></li>
+            <li><a href="#laboratorio">Laboratorio</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#resumen">Resumen</a></li>
+          </ul>
+        </div>
+
+        <h2 id="teoria">Teoría</h2>
+        <p><strong>Cloud computing</strong> es la entrega de recursos de cómputo —servidores, almacenamiento, bases de datos, redes, software, analytics e inteligencia artificial— a través de Internet, con pago por uso. En lugar de comprar hardware, instalarlo en un rack y esperar seis semanas a que llegue, hacés un click (o corrés un comando) y en segundos tenés el recurso disponible. Ese cambio de modelo —de <em>CapEx</em> a <em>OpEx</em>— es el corazón de la revolución cloud.</p>
+
+        <h3>Un poco de historia</h3>
+        <p>El término se popularizó a mediados de los 2000. Amazon lanzó S3 en marzo de 2006 y EC2 en agosto del mismo año, marcando el nacimiento comercial del cloud moderno. Google, Microsoft (Azure, 2010) e IBM siguieron el modelo. Antes de eso, "la nube" ya existía conceptualmente en tiempo compartido de mainframes de los 60, pero le faltaba la elasticidad y el self-service que hoy damos por sentado.</p>
+
+        <h3>Características esenciales (definición NIST)</h3>
+        <p>El NIST (National Institute of Standards and Technology) definió cinco características que separan cloud "de verdad" de "un servidor alquilado":</p>
+        <ul>
+          <li><strong>On-demand self-service</strong>: aprovisionás recursos sin hablar con un humano.</li>
+          <li><strong>Broad network access</strong>: accesible por HTTP/S desde cualquier dispositivo.</li>
+          <li><strong>Resource pooling</strong>: multi-tenancy con aislamiento lógico.</li>
+          <li><strong>Rapid elasticity</strong>: escalás para arriba y para abajo en minutos (o segundos).</li>
+          <li><strong>Measured service</strong>: medís y pagás lo que usás, con métricas granulares.</li>
+        </ul>
+
+        <div class="callout callout--info">
+          <div class="callout__title">💡 Regla mental</div>
+          <p>Si tenés que abrir un ticket para pedir un servidor y esperar días, no es cloud: es un data center con onda cloud. Cloud real es <em>self-service</em>, <em>API-first</em> y elástico.</p>
+        </div>
+
+        <h3>Modelos de servicio: IaaS, PaaS, SaaS</h3>
+        <p>La capa de abstracción define quién gestiona qué. Cuanto más subís en la pila, menos gestionás vos y menos control granular tenés:</p>
+
+        <table>
+          <thead>
+            <tr><th>Modelo</th><th>Vos gestionás</th><th>Provider gestiona</th><th>Ejemplos</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>On-Premise</strong></td><td>Todo (hardware, red, OS, runtime, app, datos)</td><td>Nada</td><td>Tu sótano con servidores</td></tr>
+            <tr><td><strong>IaaS</strong></td><td>OS, runtime, app, datos</td><td>Hardware, red, virtualización</td><td>EC2, Compute Engine, DigitalOcean Droplets</td></tr>
+            <tr><td><strong>PaaS</strong></td><td>App y datos</td><td>Todo lo demás (incluye runtime y OS)</td><td>Elastic Beanstalk, App Engine, Heroku</td></tr>
+            <tr><td><strong>SaaS</strong></td><td>Solo datos y configuración</td><td>Toda la stack</td><td>Gmail, Salesforce, Notion, Slack</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Modelos de despliegue</h3>
+        <ul>
+          <li><strong>Cloud público</strong>: infraestructura compartida ofrecida por un proveedor (AWS, GCP, Azure). Máxima economía de escala.</li>
+          <li><strong>Cloud privado</strong>: infraestructura dedicada a una sola organización, on-prem o en un proveedor. Común en banca y gobierno por compliance.</li>
+          <li><strong>Cloud híbrido</strong>: combina público y privado con conectividad (VPN, Direct Connect). Útil en migraciones graduales.</li>
+          <li><strong>Multi-cloud</strong>: usás dos o más proveedores para reducir riesgo o aprovechar features específicas. Aumenta complejidad operativa.</li>
+        </ul>
+
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ventajas y trade-offs</div>
+          <p>Ventajas: velocidad, escala global, elasticidad, pago por uso, servicios gestionados. Trade-offs: dependencia del proveedor (lock-in), costos que se disparan si no monitoreás, curva de aprendizaje, requiere disciplina de FinOps.</p>
+        </div>
+
+        <h2 id="analogia">Analogía</h2>
+        <div class="analogy">
+          <span class="analogy__label">Analogía cotidiana</span>
+          <p><strong>Comprar una casa (on-prem)</strong>: pagás todo de una, sos dueño del techo, pero también sos dueño de las goteras, del ABL y del mantenimiento. Si querés otra habitación, obra.</p>
+          <p><strong>Alquilar un depto amoblado (IaaS/PaaS)</strong>: pagás mensual, el edificio se ocupa de la infraestructura común (agua, luz, ascensor). Vos ponés los muebles y decorás. Si te mudás a un depto más grande, avisás y en un mes lo tenés.</p>
+          <p><strong>Vivir en un hotel (SaaS)</strong>: entrás con la valija, todo está resuelto —sábanas, desayuno, WiFi—. Pagás por noche, si querés cambiar de cuarto lo hacés en el momento. No podés colgar tus cuadros, pero tampoco te preocupa la caldera.</p>
+        </div>
+
+        <h2 id="diagrama">Diagrama</h2>
+        <div class="diagram">
+          <div class="mermaid">
+flowchart TB
+    subgraph OnPrem["On-Premise (vos manejás todo)"]
+      OP1[Hardware]
+      OP2[Virtualización]
+      OP3[OS]
+      OP4[Runtime]
+      OP5[App]
+    end
+    subgraph IaaS["IaaS (EC2, Droplets)"]
+      IA1[Hardware]:::provider
+      IA2[Virtualización]:::provider
+      IA3[OS]
+      IA4[Runtime]
+      IA5[App]
+    end
+    subgraph PaaS["PaaS (Elastic Beanstalk)"]
+      PA1[Hardware]:::provider
+      PA2[Virtualización]:::provider
+      PA3[OS]:::provider
+      PA4[Runtime]:::provider
+      PA5[App]
+    end
+    subgraph SaaS["SaaS (Gmail, Slack)"]
+      SA1[Hardware]:::provider
+      SA2[Virtualización]:::provider
+      SA3[OS]:::provider
+      SA4[Runtime]:::provider
+      SA5[App]:::provider
+    end
+    classDef provider fill:#ff9900,stroke:#333,color:#fff
+          </div>
+          <div class="diagram__caption">Fig. 1 — Capas de responsabilidad en cada modelo de servicio. Las cajas naranjas las gestiona el proveedor; las blancas, vos.</div>
+        </div>
+        <p>El diagrama muestra las cinco capas típicas de una aplicación (hardware, virtualización, sistema operativo, runtime y aplicación) y cómo se van corriendo hacia el proveedor a medida que subís de IaaS a SaaS. En on-prem sos el súperintendente de todo: hasta la corriente eléctrica del rack es tu problema. En IaaS, AWS te da el server virtual y de ahí para arriba te encargás vos. En PaaS, subís tu código y listo. En SaaS, ni siquiera hay código propio: usás una app terminada.</p>
+
+        <h2 id="codigo">Ejemplos de código</h2>
+        <p>El primer contacto con cloud suele ser por CLI. Configurar credenciales AWS es un one-liner:</p>
+<pre><code class="language-bash"># Instalar AWS CLI v2 (Linux/macOS)
+curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+unzip awscliv2.zip &amp;&amp; sudo ./aws/install
+
+# Configurar credenciales (te pide Access Key ID, Secret, region, output)
+aws configure
+
+# Probar que anda: te devuelve tu Account ID y tu ARN
+aws sts get-caller-identity</code></pre>
+
+        <p>Cloud vive de la <strong>infraestructura como código (IaC)</strong>. Comparemos declarativo vs imperativo:</p>
+<pre><code class="language-yaml"># Declarativo (CloudFormation / Terraform / SAM)
+# Vos describís el estado deseado y el motor se encarga de llegar ahí.
+Resources:
+  MyBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: mi-bucket-de-prueba
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: Environment
+          Value: dev</code></pre>
+<pre><code class="language-bash"># Imperativo (CLI): vos describís los pasos, uno por uno.
+aws s3api create-bucket --bucket mi-bucket-de-prueba --region us-east-1
+aws s3api put-bucket-versioning --bucket mi-bucket-de-prueba \
+  --versioning-configuration Status=Enabled
+aws s3api put-bucket-tagging --bucket mi-bucket-de-prueba \
+  --tagging 'TagSet=[{Key=Environment,Value=dev}]'</code></pre>
+
+        <h2 id="casos-uso">Casos de uso profesionales</h2>
+        <ul>
+          <li><strong>Startup con MVP</strong>: pagás centavos hasta que crezca; no hay CapEx inicial.</li>
+          <li><strong>Ambientes dev/test efímeros</strong>: se levantan a la mañana, se apagan a la noche.</li>
+          <li><strong>Backup y disaster recovery</strong>: replicación cross-region a costo bajo.</li>
+          <li><strong>Big data y analytics</strong>: cluster de 100 nodos por 2 horas para procesar un batch.</li>
+          <li><strong>Picos estacionales</strong>: e-commerce que triplica tráfico en CyberMonday sin comprar hardware.</li>
+          <li><strong>Edge computing e IoT</strong>: llevar el cómputo cerca del usuario final o del sensor.</li>
+        </ul>
+
+        <h2 id="buenas-practicas">Buenas prácticas</h2>
+        <ul>
+          <li>Elegí el modelo (IaaS/PaaS/SaaS) por el caso de uso, no por moda.</li>
+          <li>Evitá lock-in fuerte: usá abstracciones (Terraform, contenedores) cuando el switching cost sea crítico.</li>
+          <li>Configurá <em>budgets</em> y alertas de gasto desde el día 1.</li>
+          <li>Todo como código (IaC): Terraform, CloudFormation, CDK o Pulumi.</li>
+          <li>Tageá <strong>todos</strong> los recursos con <code>owner</code>, <code>env</code>, <code>cost-center</code>.</li>
+          <li>Diseñá pensando en <em>fallo</em>: la nube falla también, la diferencia es que te da herramientas para tolerarlo.</li>
+          <li>Revisá el <em>Well-Architected Framework</em> del proveedor cada trimestre.</li>
+        </ul>
+
+        <h2 id="errores">Errores comunes</h2>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ "Cloud es solo AWS"</div>
+          <p>AWS es el líder de mercado, pero cloud es un modelo, no una marca. GCP, Azure, Oracle Cloud, Alibaba y muchos otros ofrecen los mismos primitivos. No confundas conocimiento del modelo con conocimiento de un proveedor.</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Sobre-provisionar como si fuera on-prem</div>
+          <p>En on-prem "por las dudas" compraban el doble. En cloud, "por las dudas" te vacía la tarjeta. Usá auto-scaling y arrancá chico.</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Recursos huérfanos</div>
+          <p>Volúmenes EBS sin instancia, NAT Gateways sin uso, snapshots viejas. Silenciosos y caros. Corré auditorías mensuales (o usá AWS Trusted Advisor).</p>
+        </div>
+        <div class="callout callout--warning">
+          <div class="callout__title">⚠️ Ignorar el egress</div>
+          <p>Descargar datos de la nube casi siempre cuesta más que subirlos. Mover TB entre regiones puede ser un shock en la factura.</p>
+        </div>
+
+        <h2 id="laboratorio">Laboratorio paso a paso</h2>
+        <p><strong>Objetivo</strong>: tener una cuenta AWS funcional con MFA, un usuario IAM (no root) y CLI configurada. · <strong>Requisitos previos</strong>: tarjeta de crédito válida, un mail no usado en AWS. · <strong>Duración estimada</strong>: 25 min.</p>
+        <ol class="steps">
+          <li>
+            <h4>Paso 1 — Crear cuenta AWS Free Tier</h4>
+            <p>Andá a <code>https://aws.amazon.com/free</code> y registrate. Vas a necesitar tarjeta (te van a hacer un cargo de USD 1 de verificación que se reembolsa). Elegí <strong>Basic Support</strong> (gratis).</p>
+          </li>
+          <li>
+            <h4>Paso 2 — Habilitar MFA en la cuenta root</h4>
+            <p>En IAM → "Add MFA" para el root user. Usá <strong>Google Authenticator</strong> o <strong>Authy</strong>. Guardá los códigos de recuperación en un password manager.</p>
+            <div class="callout callout--warning"><div class="callout__title">⚠️ Solución de errores</div><p>Si el QR no escanea: pedí el "secret key" y cargalo manual en la app.</p></div>
+          </li>
+          <li>
+            <h4>Paso 3 — Crear un IAM user para vos</h4>
+            <p>IAM → Users → Create user. Nombre: <code>tu-nombre-admin</code>. Attach policy: <code>AdministratorAccess</code> (temporal, para aprender). Habilitá "Access key" para CLI.</p>
+<pre><code class="language-bash"># Guardá el Access Key ID y Secret Access Key que te muestra UNA VEZ.
+# Si los perdés, hay que rotarlos.</code></pre>
+          </li>
+          <li>
+            <h4>Paso 4 — Configurar AWS CLI</h4>
+<pre><code class="language-bash">aws configure
+# AWS Access Key ID: AKIA...
+# AWS Secret Access Key: ****
+# Default region name: us-east-1
+# Default output format: json</code></pre>
+          </li>
+          <li>
+            <h4>Paso 5 — Verificar y explorar</h4>
+<pre><code class="language-bash">aws sts get-caller-identity
+aws ec2 describe-regions --output table
+aws s3 ls</code></pre>
+            <p>Si la primera devuelve tu Account ID y ARN, estás dentro. La segunda muestra las ~30 regiones. La tercera lista tus buckets (por ahora, ninguno).</p>
+          </li>
+          <li>
+            <h4>Paso 6 — Configurar un Budget de USD 5</h4>
+            <p>Billing → Budgets → Create budget → Cost budget → USD 5/mes con alerta al 80%. Esto te va a salvar de sustos.</p>
+          </li>
+        </ol>
+        <div class="callout callout--success"><div class="callout__title">✅ Resultado esperado</div><p>Cuenta AWS con MFA activo, usuario IAM personal, CLI configurada, budget de USD 5 con alerta. Estás listo para el módulo siguiente.</p></div>
+
+        <h2 id="quiz">Quiz</h2>
+        <div class="quiz" data-correct="2">
+          <p class="quiz__question">¿Cuál es la diferencia principal entre IaaS y PaaS?</p>
+          <ul class="quiz__options">
+            <li><button class="quiz__option">IaaS es más caro que PaaS.</button></li>
+            <li><button class="quiz__option">PaaS solo sirve para bases de datos.</button></li>
+            <li><button class="quiz__option">En IaaS gestionás el sistema operativo y runtime; en PaaS los gestiona el proveedor.</button></li>
+            <li><button class="quiz__option">IaaS es cloud público y PaaS es cloud privado.</button></li>
+          </ul>
+          <div class="quiz__feedback" data-feedback-correct="Exacto. IaaS te da máquinas virtuales; vos ponés OS, runtime y app. PaaS abstrae hasta el runtime, vos solo subís código." data-feedback-wrong="Volvé a la tabla comparativa. La clave está en qué capas gestiona el proveedor."></div>
+        </div>
+
+        <h2 id="resumen">Resumen</h2>
+        <div class="callout callout--tip">
+          <div class="callout__title">🎯 Ideas clave</div>
+          <ul>
+            <li>Cloud es un <strong>modelo</strong> (self-service, elástico, pago por uso), no un proveedor específico.</li>
+            <li>Los 3 modelos de servicio (IaaS, PaaS, SaaS) se distinguen por <strong>quién gestiona qué capa</strong>.</li>
+            <li>Los 4 modelos de despliegue (público, privado, híbrido, multi-cloud) responden a compliance, riesgo y estrategia.</li>
+            <li>Cloud sin FinOps se convierte en una factura sorpresa: <strong>tags, budgets y alertas desde el día 1</strong>.</li>
+            <li>La regla de oro: <strong>Infraestructura como Código</strong>. Todo lo que se clickea, después se pierde.</li>
+          </ul>
+        </div>
+
+        <nav class="module-nav">
+          <a href="../index.html">
+            <span class="module-nav__label">← Anterior</span>
+            <span class="module-nav__title">Inicio</span>
+          </a>
+          <a href="02-aws.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">AWS</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <link rel="stylesheet" href="../css/prism-theme.css" />
+  <script src="../js/search-index.js"></script>
+  <script src="../js/theme.js"></script>
+  <script src="../js/partials.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/mermaid-init.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/copy-code.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

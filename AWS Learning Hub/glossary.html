@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Glosario · AWS Learning Hub</title>
+  <meta name="description" content="Glosario de todos los términos AWS del curso con definiciones cortas y enlaces a los módulos." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="css/main.css" />
+  <script>
+    (function () {
+      var stored = localStorage.getItem('awslh:theme');
+      var theme = stored || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+  <style>
+    .letter-nav {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      padding: var(--sp-4);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      margin-bottom: var(--sp-6);
+      position: sticky;
+      top: calc(var(--topbar-height) + 8px);
+      z-index: 10;
+    }
+    .letter-nav a {
+      display: grid; place-items: center;
+      width: 32px; height: 32px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: var(--fs-sm);
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+    }
+    .letter-nav a:hover { background: var(--aws-orange); color: white; text-decoration: none; }
+    .letter-heading {
+      color: var(--aws-orange-dark);
+      font-size: var(--fs-2xl);
+      border-bottom: 2px solid var(--aws-orange);
+      display: inline-block;
+      padding: 0 12px 4px;
+      margin-top: var(--sp-8);
+    }
+    .glossary-filter {
+      width: 100%;
+      padding: var(--sp-3) var(--sp-4);
+      font-size: var(--fs-base);
+      font-family: inherit;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      margin-bottom: var(--sp-4);
+    }
+    .glossary-filter:focus { outline: none; border-color: var(--aws-orange); box-shadow: 0 0 0 3px rgba(255,153,0,0.15); }
+    .glossary-item.is-hidden { display: none; }
+  </style>
+</head>
+<body data-page="glossary">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu-toggle type="button" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a class="topbar__brand" href="index.html">
+        <span class="topbar__logo">AWS</span>
+        <span class="topbar__title"><span>Learning Hub</span><small>Glosario</small></span>
+      </a>
+      <div class="topbar__spacer"></div>
+      <div class="topbar__search">
+        <input type="search" data-search-input placeholder="Buscar…  ( / )" aria-label="Buscar" />
+        <div class="search-results" data-search-results></div>
+      </div>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <aside class="sidebar" data-sidebar></aside>
+
+    <main class="main" id="main-content">
+      <div class="content">
+        <nav class="breadcrumbs">
+          <a href="index.html">Inicio</a><span class="sep"></span>
+          <span aria-current="page">Glosario</span>
+        </nav>
+
+        <h1>📖 Glosario AWS</h1>
+        <p>Definiciones cortas y precisas de todos los términos que aparecen en el curso.
+        Filtrá por texto, navegá por letra, o cliqueá el link para ir al módulo donde se explica en profundidad.</p>
+
+        <input type="search" class="glossary-filter" data-glossary-filter placeholder="Filtrar términos… (ej: lambda, iam, dlq)" />
+
+        <nav class="letter-nav" aria-label="Índice alfabético">
+          <a href="#A">A</a><a href="#B">B</a><a href="#C">C</a><a href="#D">D</a>
+          <a href="#E">E</a><a href="#F">F</a><a href="#G">G</a><a href="#H">H</a>
+          <a href="#I">I</a><a href="#J">J</a><a href="#L">L</a><a href="#M">M</a>
+          <a href="#N">N</a><a href="#O">O</a><a href="#P">P</a><a href="#Q">Q</a>
+          <a href="#R">R</a><a href="#S">S</a><a href="#T">T</a><a href="#U">U</a>
+          <a href="#V">V</a><a href="#Y">Y</a>
+        </nav>
+
+        <h2 id="A" class="letter-heading">A</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>API Gateway <span class="glossary-item__aka">servicio</span></h3>
+            <p>Servicio administrado de AWS que expone endpoints HTTP y los conecta a Lambdas u otros backends.
+            Ofrece dos productos: HTTP API (más simple y barato) y REST API (más features). Ver <a href="pages/10-api-gateway.html">Módulo 10</a>.</p></div>
+          <div class="glossary-item"><h3>ARN <span class="glossary-item__aka">Amazon Resource Name</span></h3>
+            <p>Identificador único de cualquier recurso en AWS. Formato: <code>arn:aws:servicio:region:cuenta:recurso</code>.
+            Ej: <code>arn:aws:lambda:us-east-1:123456789012:function:miFuncion</code>.</p></div>
+          <div class="glossary-item"><h3>Asincrónico</h3>
+            <p>Patrón de comunicación donde el emisor no espera respuesta inmediata. Habilita mayor throughput y resiliencia.
+            Ver <a href="pages/04-sync-vs-async.html">Módulo 04</a>.</p></div>
+          <div class="glossary-item"><h3>Availability Zone <span class="glossary-item__aka">AZ</span></h3>
+            <p>Un data center (o cluster de data centers) físicamente aislado dentro de una Región. Cada Región tiene 3+ AZs.
+            Ver <a href="pages/02-aws.html">Módulo 02</a>.</p></div>
+        </div>
+
+        <h2 id="B" class="letter-heading">B</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>Backoff exponencial</h3>
+            <p>Estrategia de reintento que espera cada vez más tiempo entre intentos (ej: 1s, 2s, 4s, 8s).
+            Evita saturar servicios que ya están sufriendo.</p></div>
+          <div class="glossary-item"><h3>Bucket <span class="glossary-item__aka">S3</span></h3>
+            <p>Contenedor global de objetos en Amazon S3. El nombre debe ser único en toda AWS.</p></div>
+        </div>
+
+        <h2 id="C" class="letter-heading">C</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>Change Set <span class="glossary-item__aka">CloudFormation</span></h3>
+            <p>Vista previa de los cambios que aplicará un deploy antes de ejecutarlo. Muestra qué se crea, modifica o borra.
+            Ver <a href="pages/08-cloudformation.html#change-sets">Módulo 08</a>.</p></div>
+          <div class="glossary-item"><h3>CLI <span class="glossary-item__aka">Command Line Interface</span></h3>
+            <p>Herramienta de línea de comandos oficial de AWS (<code>aws</code>). Permite operar cualquier servicio desde la terminal.</p></div>
+          <div class="glossary-item"><h3>CloudFormation</h3>
+            <p>Servicio de Infrastructure as Code de AWS. Definís tu infraestructura en YAML/JSON y AWS la crea, modifica o borra.
+            Ver <a href="pages/08-cloudformation.html">Módulo 08</a>.</p></div>
+          <div class="glossary-item"><h3>CloudWatch</h3>
+            <p>Suite de observabilidad de AWS: Logs, Metrics, Alarms, Dashboards. Todos los servicios integran automáticamente.
+            Ver <a href="pages/12-cloudwatch.html">Módulo 12</a>.</p></div>
+          <div class="glossary-item"><h3>Cognito</h3>
+            <p>Servicio de identidad y autenticación. User Pools gestionan usuarios; Identity Pools dan credenciales AWS temporales.
+            Ver <a href="pages/18-cognito.html">Módulo 18</a>.</p></div>
+          <div class="glossary-item"><h3>Cold start</h3>
+            <p>Latencia extra que ocurre la primera vez que se invoca una Lambda (o después de mucho tiempo sin invocarse), porque AWS
+            tiene que provisionar el contenedor. Ver <a href="pages/03-serverless.html">Módulo 03</a>.</p></div>
+          <div class="glossary-item"><h3>Contenedor</h3>
+            <p>Proceso aislado con su propio filesystem y librerías, ejecutado por Docker u otro runtime.
+            Ver <a href="pages/06-docker.html">Módulo 06</a>.</p></div>
+          <div class="glossary-item"><h3>Context <span class="glossary-item__aka">Lambda</span></h3>
+            <p>Segundo parámetro del handler. Contiene metadata de la invocación (requestId, memoria, tiempo restante).
+            Ver <a href="pages/05-lambda.html#event">Módulo 05</a>.</p></div>
+        </div>
+
+        <h2 id="D" class="letter-heading">D</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>DLQ <span class="glossary-item__aka">Dead Letter Queue</span></h3>
+            <p>Cola secundaria donde SQS o SNS depositan mensajes que fallaron más veces que <em>maxReceiveCount</em>.
+            Ver <a href="pages/16-sqs.html">Módulo 16</a>.</p></div>
+          <div class="glossary-item"><h3>DynamoDB</h3>
+            <p>Base de datos NoSQL clave-valor / documento, totalmente administrada y con escalado infinito.
+            Ver <a href="pages/15-dynamodb.html">Módulo 15</a>.</p></div>
+          <div class="glossary-item"><h3>Docker</h3>
+            <p>Plataforma para empaquetar y ejecutar aplicaciones en contenedores.
+            SAM lo usa para simular el entorno de Lambda localmente. Ver <a href="pages/06-docker.html">Módulo 06</a>.</p></div>
+        </div>
+
+        <h2 id="E" class="letter-heading">E</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>Event <span class="glossary-item__aka">Lambda</span></h3>
+            <p>Primer parámetro del handler. Es el JSON que gatilló la invocación (payload del API, mensaje de SQS, etc.).
+            Ver <a href="pages/05-lambda.html#event">Módulo 05</a>.</p></div>
+          <div class="glossary-item"><h3>EventBridge</h3>
+            <p>Bus de eventos gestionado. Reglas ruteán eventos hacia targets (Lambda, SQS, Step Functions).
+            Ver <a href="pages/19-eventbridge.html">Módulo 19</a>.</p></div>
+          <div class="glossary-item"><h3>Event source mapping</h3>
+            <p>Configuración que hace que Lambda haga polling a un servicio (SQS, Kinesis, DynamoDB Streams) y se invoque con los mensajes.</p></div>
+        </div>
+
+        <h2 id="F" class="letter-heading">F</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>Fan-out</h3>
+            <p>Patrón donde un mensaje se distribuye a varios consumidores. Se implementa con SNS → múltiples SQS.
+            Ver <a href="pages/17-sns.html">Módulo 17</a>.</p></div>
+          <div class="glossary-item"><h3>FIFO <span class="glossary-item__aka">SQS/SNS</span></h3>
+            <p>Cola/Topic con orden garantizado y sin duplicados. Menor throughput que Standard.
+            Ver <a href="pages/16-sqs.html">Módulo 16</a>.</p></div>
+        </div>
+
+        <h2 id="G" class="letter-heading">G</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>GSI <span class="glossary-item__aka">Global Secondary Index</span></h3>
+            <p>Índice adicional en DynamoDB con PK/SK distintos a la tabla base. Consultás por otros atributos.
+            Ver <a href="pages/15-dynamodb.html">Módulo 15</a>.</p></div>
+          <div class="glossary-item"><h3>Git</h3>
+            <p>Sistema de control de versiones distribuido. Ver <a href="pages/13-git.html">Módulo 13</a>.</p></div>
+        </div>
+
+        <h2 id="H" class="letter-heading">H</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>Handler <span class="glossary-item__aka">Lambda</span></h3>
+            <p>Función de entrada que AWS invoca. Formato <code>archivo.funcion</code>. Ver <a href="pages/05-lambda.html#handler">Módulo 05</a>.</p></div>
+          <div class="glossary-item"><h3>HTTP API <span class="glossary-item__aka">API Gateway</span></h3>
+            <p>Variante moderna, simple y barata de API Gateway. Recomendada por defecto. Ver <a href="pages/10-api-gateway.html">Módulo 10</a>.</p></div>
+        </div>
+
+        <h2 id="I" class="letter-heading">I</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>IaaS <span class="glossary-item__aka">Infrastructure as a Service</span></h3>
+            <p>Modelo donde el proveedor te da VMs, almacenamiento y red; vos gestionás el resto.
+            Ver <a href="pages/01-cloud-computing.html">Módulo 01</a>.</p></div>
+          <div class="glossary-item"><h3>IaC <span class="glossary-item__aka">Infrastructure as Code</span></h3>
+            <p>Definir infraestructura en archivos versionables. En AWS: CloudFormation, SAM, CDK, Terraform.</p></div>
+          <div class="glossary-item"><h3>IAM <span class="glossary-item__aka">Identity and Access Management</span></h3>
+            <p>Servicio que controla <em>quién</em> puede hacer <em>qué</em> en tu cuenta AWS. Users, Groups, Roles, Policies.
+            Ver <a href="pages/11-iam.html">Módulo 11</a>.</p></div>
+          <div class="glossary-item"><h3>Idempotencia</h3>
+            <p>Propiedad de una operación que produce el mismo resultado sin importar cuántas veces se ejecute.
+            Crítico en async cuando el mismo mensaje puede llegar dos veces.</p></div>
+        </div>
+
+        <h2 id="J" class="letter-heading">J</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>JWT <span class="glossary-item__aka">JSON Web Token</span></h3>
+            <p>Token firmado que contiene claims (info del usuario). Cognito emite JWTs; API Gateway los valida.
+            Ver <a href="pages/18-cognito.html">Módulo 18</a>.</p></div>
+        </div>
+
+        <h2 id="L" class="letter-heading">L</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>Lambda</h3>
+            <p>Servicio de compute serverless de AWS. Corrés funciones que responden a eventos.
+            Ver <a href="pages/05-lambda.html">Módulo 05</a>.</p></div>
+          <div class="glossary-item"><h3>Least privilege</h3>
+            <p>Principio de seguridad: dar solo los permisos estrictamente necesarios, nada más.
+            Ver <a href="pages/11-iam.html">Módulo 11</a>.</p></div>
+          <div class="glossary-item"><h3>Log group</h3>
+            <p>Colección de log streams. Lambda crea uno automáticamente: <code>/aws/lambda/&lt;fn&gt;</code>.
+            Ver <a href="pages/12-cloudwatch.html">Módulo 12</a>.</p></div>
+          <div class="glossary-item"><h3>LSI <span class="glossary-item__aka">Local Secondary Index</span></h3>
+            <p>Índice en DynamoDB con misma PK que la tabla base pero distinto SK. Solo se crea al inicio.</p></div>
+        </div>
+
+        <h2 id="M" class="letter-heading">M</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>Metric</h3>
+            <p>Serie temporal de datos numéricos. CloudFormation expone métricas de todo (invocations, duration, errors).</p></div>
+          <div class="glossary-item"><h3>Multi-AZ</h3>
+            <p>Estrategia de despliegue en varias AZs para tolerar fallos. La mayoría de servicios administrados lo hacen por vos.</p></div>
+        </div>
+
+        <h2 id="N" class="letter-heading">N</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>NoSQL</h3>
+            <p>Familia de bases de datos que no siguen el modelo relacional. DynamoDB es clave-valor / documento.</p></div>
+        </div>
+
+        <h2 id="O" class="letter-heading">O</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>Output <span class="glossary-item__aka">CloudFormation</span></h3>
+            <p>Valor exportado de un stack (URL, ARN, ID) accesible desde otros stacks o desde la CLI.
+            Ver <a href="pages/08-cloudformation.html">Módulo 08</a>.</p></div>
+        </div>
+
+        <h2 id="P" class="letter-heading">P</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>PaaS <span class="glossary-item__aka">Platform as a Service</span></h3>
+            <p>Modelo donde el proveedor gestiona la plataforma; vos solo desplegás código. Ej: Elastic Beanstalk.</p></div>
+          <div class="glossary-item"><h3>PK <span class="glossary-item__aka">Partition Key</span></h3>
+            <p>Atributo principal de una tabla DynamoDB. Determina en qué partición vive el ítem.</p></div>
+          <div class="glossary-item"><h3>Policy <span class="glossary-item__aka">IAM</span></h3>
+            <p>Documento JSON que define permisos: Effect, Action, Resource, Condition. Ver <a href="pages/11-iam.html#policies">Módulo 11</a>.</p></div>
+          <div class="glossary-item"><h3>Pub/Sub</h3>
+            <p>Patrón de mensajería donde publicadores emiten a un topic y suscriptores reciben. Se implementa con SNS.</p></div>
+        </div>
+
+        <h2 id="Q" class="letter-heading">Q</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>Queue</h3>
+            <p>Cola de mensajes. En AWS es SQS. Ver <a href="pages/16-sqs.html">Módulo 16</a>.</p></div>
+        </div>
+
+        <h2 id="R" class="letter-heading">R</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>Region</h3>
+            <p>Ubicación geográfica donde AWS tiene infraestructura (ej: us-east-1). Cada Region es independiente.</p></div>
+          <div class="glossary-item"><h3>REST API <span class="glossary-item__aka">API Gateway</span></h3>
+            <p>Variante clásica y con más features de API Gateway. Más cara y compleja que HTTP API.</p></div>
+          <div class="glossary-item"><h3>Role <span class="glossary-item__aka">IAM</span></h3>
+            <p>Identidad temporal que un servicio o usuario puede asumir para obtener permisos. Sin credenciales fijas.
+            Ver <a href="pages/11-iam.html">Módulo 11</a>.</p></div>
+          <div class="glossary-item"><h3>Runtime <span class="glossary-item__aka">Lambda</span></h3>
+            <p>Entorno de ejecución (Node.js 20, Python 3.12, etc.) sobre el que corre tu handler.
+            Ver <a href="pages/05-lambda.html">Módulo 05</a>.</p></div>
+        </div>
+
+        <h2 id="S" class="letter-heading">S</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>SaaS <span class="glossary-item__aka">Software as a Service</span></h3>
+            <p>Software listo para usar por internet. Ej: Gmail, Salesforce.</p></div>
+          <div class="glossary-item"><h3>SAM <span class="glossary-item__aka">Serverless Application Model</span></h3>
+            <p>Framework oficial de AWS que simplifica CloudFormation para apps serverless.
+            Ver <a href="pages/07-sam.html">Módulo 07</a>.</p></div>
+          <div class="glossary-item"><h3>Serverless</h3>
+            <p>Modelo donde no gestionás servidores; solo pagás por uso. Ver <a href="pages/03-serverless.html">Módulo 03</a>.</p></div>
+          <div class="glossary-item"><h3>SK <span class="glossary-item__aka">Sort Key</span></h3>
+            <p>Segundo atributo del ítem en DynamoDB. Permite ordenar y agrupar dentro de una PK.</p></div>
+          <div class="glossary-item"><h3>SNS <span class="glossary-item__aka">Simple Notification Service</span></h3>
+            <p>Servicio pub/sub gestionado. Ver <a href="pages/17-sns.html">Módulo 17</a>.</p></div>
+          <div class="glossary-item"><h3>SQS <span class="glossary-item__aka">Simple Queue Service</span></h3>
+            <p>Servicio de colas gestionado. Ver <a href="pages/16-sqs.html">Módulo 16</a>.</p></div>
+          <div class="glossary-item"><h3>Stack</h3>
+            <p>Conjunto de recursos AWS gestionado como una unidad por CloudFormation.
+            Ver <a href="pages/08-cloudformation.html">Módulo 08</a>.</p></div>
+          <div class="glossary-item"><h3>Stage <span class="glossary-item__aka">API Gateway</span></h3>
+            <p>Ambiente publicado de una API (dev, prod). Cada stage tiene su URL.</p></div>
+          <div class="glossary-item"><h3>Step Functions</h3>
+            <p>Servicio de orquestación de workflows serverless con state machines.
+            Ver <a href="pages/20-step-functions.html">Módulo 20</a>.</p></div>
+          <div class="glossary-item"><h3>Sincrónico</h3>
+            <p>Comunicación request/response donde el emisor espera. Ver <a href="pages/04-sync-vs-async.html">Módulo 04</a>.</p></div>
+        </div>
+
+        <h2 id="T" class="letter-heading">T</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>template.yaml</h3>
+            <p>Archivo principal de un proyecto SAM. Describe todos los recursos AWS.
+            Ver <a href="pages/09-template-yaml.html">Módulo 09</a>.</p></div>
+          <div class="glossary-item"><h3>Throttling</h3>
+            <p>Cuando AWS rechaza requests por superar un límite. Suelen resolverse con backoff.</p></div>
+          <div class="glossary-item"><h3>Topic <span class="glossary-item__aka">SNS</span></h3>
+            <p>Canal de comunicación pub/sub donde los publishers envían mensajes y los subscribers los reciben.</p></div>
+        </div>
+
+        <h2 id="U" class="letter-heading">U</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>User Pool <span class="glossary-item__aka">Cognito</span></h3>
+            <p>Directorio de usuarios que Cognito gestiona. Emite JWTs tras login.
+            Ver <a href="pages/18-cognito.html">Módulo 18</a>.</p></div>
+        </div>
+
+        <h2 id="V" class="letter-heading">V</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>Visibility Timeout <span class="glossary-item__aka">SQS</span></h3>
+            <p>Tiempo durante el cual un mensaje leído queda invisible para otros consumidores.</p></div>
+        </div>
+
+        <h2 id="Y" class="letter-heading">Y</h2>
+        <div class="glossary-list">
+          <div class="glossary-item"><h3>YAML</h3>
+            <p>Formato de datos legible. CloudFormation y SAM lo usan para template.yaml.</p></div>
+        </div>
+
+        <nav class="module-nav">
+          <a href="index.html">
+            <span class="module-nav__label">← Volver</span>
+            <span class="module-nav__title">Inicio</span>
+          </a>
+          <a href="quizzes.html" class="next">
+            <span class="module-nav__label">Siguiente →</span>
+            <span class="module-nav__title">Quizzes</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/search-index.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/partials.js"></script>
+  <script src="js/sidebar.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // Local glossary filter
+    (function () {
+      const input = document.querySelector('[data-glossary-filter]');
+      if (!input) return;
+      input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        document.querySelectorAll('.glossary-item').forEach((el) => {
+          const text = el.textContent.toLowerCase();
+          el.classList.toggle('is-hidden', q.length > 1 && !text.includes(q));
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
