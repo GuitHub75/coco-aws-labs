@@ -1,0 +1,10 @@
+# Qué NO incluir en el ZIP que sube `eb deploy`
+.venv/
+venv/
+__pycache__/
+*.pyc
+.git/
+.elasticbeanstalk/
+GUIA_ESTUDIO.md
+GUIA_ESTUDIO.html
+README.md

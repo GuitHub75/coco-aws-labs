@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guía de estudio · AWS Elastic Beanstalk</title>
+<style>
+  :root{
+    --navy:#232f3e; --orange:#ff9900; --ink:#1b2733; --muted:#5b6b7b;
+    --bg:#f6f8fa; --card:#ffffff; --line:#e3e8ee;
+    --green:#1e8e3e; --yellow:#f9ab00; --red:#d93025; --gray:#80868b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px 80px}
+
+  header{background:var(--navy);color:#fff;padding:48px 20px 40px;text-align:center}
+  header .badge{display:inline-block;background:var(--orange);color:var(--navy);font-weight:700;font-size:.78rem;letter-spacing:.12em;padding:4px 14px;border-radius:999px;text-transform:uppercase}
+  header h1{font-size:2.1rem;margin:14px 0 6px}
+  header p{color:#c9d3dd;max-width:640px;margin:0 auto}
+
+  nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:-18px auto 34px;max-width:920px;padding:0 20px}
+  nav a{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.82rem;color:var(--navy);text-decoration:none;box-shadow:0 1px 3px rgba(35,47,62,.08)}
+  nav a:hover{border-color:var(--orange);color:var(--orange)}
+
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 30px;margin-bottom:26px;box-shadow:0 1px 4px rgba(35,47,62,.05)}
+  h2{font-size:1.28rem;color:var(--navy);display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  h2 .n{background:var(--orange);color:var(--navy);min-width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:.95rem;font-weight:800}
+  p{margin-bottom:10px}
+  p:last-child{margin-bottom:0}
+  strong{color:var(--navy)}
+
+  .callout{border-left:4px solid var(--orange);background:#fff7ea;border-radius:0 10px 10px 0;padding:12px 16px;margin:14px 0;font-size:.95rem}
+  .callout.blue{border-color:#3b82f6;background:#eef4ff}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.92rem}
+  th{background:var(--navy);color:#fff;text-align:left;padding:10px 12px}
+  th:first-child{border-radius:8px 0 0 0}th:last-child{border-radius:0 8px 0 0}
+  td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:nth-child(even) td{background:#fafbfc}
+  td:first-child{font-weight:600;color:var(--navy);white-space:nowrap}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:14px}
+  .mini{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fafbfc}
+  .mini h4{color:var(--navy);font-size:.95rem;margin-bottom:4px}
+  .mini p{font-size:.88rem;color:var(--muted);margin:0}
+
+  .diagram{display:block;width:100%;height:auto;margin:16px 0 4px}
+
+  ol.deploy{counter-reset:d;list-style:none;margin-top:14px}
+  ol.deploy li{counter-increment:d;position:relative;padding:12px 14px 12px 54px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#fafbfc}
+  ol.deploy li::before{content:counter(d);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:8px;background:var(--navy);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+  ol.deploy b{color:var(--navy)}
+  .tag{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 10px;border-radius:999px;margin-left:8px;vertical-align:1px}
+  .tag.risk{background:#fde8e6;color:var(--red)}
+  .tag.ok{background:#e6f4ea;color:var(--green)}
+  .tag.best{background:#fff3d6;color:#9a6700}
+
+  .health{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .dot{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.86rem;background:#fafbfc}
+  .dot i{width:12px;height:12px;border-radius:50%;display:inline-block}
+
+  code{background:#eef1f4;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.86em;color:#0b3d62}
+  pre{background:var(--navy);color:#e8edf2;border-radius:10px;padding:14px 16px;overflow-x:auto;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.85rem;margin:12px 0}
+  pre code{background:none;border:none;color:inherit;padding:0}
+
+  details{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#fafbfc}
+  summary{cursor:pointer;padding:12px 16px;font-weight:600;color:var(--navy);list-style:none;display:flex;gap:10px;align-items:baseline}
+  summary::before{content:"▸";color:var(--orange);transition:transform .15s}
+  details[open] summary::before{transform:rotate(90deg)}
+  details .a{padding:0 16px 14px 34px;font-size:.93rem;color:var(--muted)}
+  details .a strong{color:var(--ink)}
+
+  footer{text-align:center;color:var(--muted);font-size:.82rem;margin-top:10px}
+  @media(max-width:640px){header h1{font-size:1.5rem}section{padding:20px 18px}}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="badge">Guía de estudio</span>
+  <h1>AWS Elastic Beanstalk</h1>
+  <p>Escalado dinámico, alta disponibilidad y despliegues sin interrupción — la teoría detrás del lab <code style="background:rgba(255,255,255,.12);border:none;color:#ffd28a">cursos-api</code>.</p>
+</header>
+
+<nav>
+  <a href="#s1">1 · Qué es</a><a href="#s2">2 · EB vs SAM</a><a href="#s3">3 · Arquitectura</a>
+  <a href="#s4">4 · Escalado</a><a href="#s5">5 · Zonas (AZ)</a><a href="#s6">6 · Despliegues</a>
+  <a href="#s7">7 · Salud</a><a href="#s8">8 · Python en EB</a><a href="#s-cfn">9 · CloudFormation</a>
+  <a href="#s-lab">10 · Bitácora</a><a href="#s9">11 · Autoevaluación</a>
+</nav>
+
+<div class="wrap">
+
+<section id="s1">
+  <h2><span class="n">1</span>Qué es y qué problema resuelve</h2>
+  <p>Elastic Beanstalk (EB) es la plataforma administrada (<strong>PaaS</strong>) de AWS: tú entregas código, AWS aprovisiona y opera la infraestructura. Por debajo crea recursos estándar visibles en tu cuenta: instancias <strong>EC2</strong>, un <strong>Elastic Load Balancer</strong>, un <strong>Auto Scaling Group</strong>, Security Groups, métricas en <strong>CloudWatch</strong> y buckets <strong>S3</strong> para las versiones de tu app.</p>
+  <div class="callout">💡 <strong>Regla mental:</strong> EB no es un servicio de cómputo nuevo, es un <em>orquestador</em> de servicios que ya conoces. No pagas por EB; pagas por los recursos que crea.</div>
+  <div class="grid">
+    <div class="mini"><h4>Aplicación</h4><p>Contenedor lógico (ej. <code>cursos-api</code>). Agrupa versiones y entornos.</p></div>
+    <div class="mini"><h4>Versión</h4><p>Cada ZIP subido, guardado en S3. Permite rollback a cualquiera.</p></div>
+    <div class="mini"><h4>Entorno</h4><p>Infraestructura corriendo una versión (<code>-dev</code>, <code>-prod</code>).</p></div>
+    <div class="mini"><h4>Plataforma</h4><p>Runtime: Python, Node.js, Java, PHP, Ruby, Go, .NET y Docker.</p></div>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>Aclaración clave: Elastic Beanstalk vs AWS SAM</h2>
+  <p>El enunciado original los mezclaba. <strong>No son compatibles entre sí</strong>: ambos usan CloudFormation por debajo, pero SAM despliega Lambda + API Gateway, <em>nunca</em> Beanstalk.</p>
+  <table>
+    <tr><th></th><th>Elastic Beanstalk</th><th>AWS SAM</th></tr>
+    <tr><td>Modelo</td><td>Servidores (EC2) siempre encendidos</td><td>Serverless (Lambda), ejecuta por invocación</td></tr>
+    <tr><td>Unidad de despliegue</td><td>ZIP con tu app + <code>Procfile</code></td><td><code>template.yaml</code> → CloudFormation</td></tr>
+    <tr><td>Escalado</td><td>Auto Scaling Group (instancias)</td><td>Automático por invocación</td></tr>
+    <tr><td>Costo en reposo</td><td>Pagas la instancia mínima 24/7</td><td>$0 si nadie llama</td></tr>
+    <tr><td>CLI</td><td><code>eb</code> (EB CLI)</td><td><code>sam</code> (SAM CLI)</td></tr>
+    <tr><td>Ideal para</td><td>Apps web tradicionales, frameworks completos, procesos largos</td><td>APIs con tráfico variable, eventos, microservicios</td></tr>
+  </table>
+  <p>Este proyecto usa <strong>EB</strong>; la misma API en SAM sería un ejercicio aparte.</p>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>Arquitectura de un entorno EB</h2>
+  <svg class="diagram" viewBox="0 0 900 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama: usuario, ELB, instancias EC2 en tres zonas, capa de datos">
+    <defs>
+      <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#5b6b7b"/></marker>
+    </defs>
+    <!-- usuario -->
+    <circle cx="450" cy="38" r="17" fill="#232f3e"/>
+    <path d="M425 76 a25 22 0 0 1 50 0" fill="#232f3e"/>
+    <text x="450" y="100" text-anchor="middle" font-size="13" fill="#5b6b7b">Usuario · HTTP/HTTPS</text>
+    <line x1="450" y1="106" x2="450" y2="136" stroke="#5b6b7b" stroke-width="2" marker-end="url(#ar)"/>
+    <!-- ELB -->
+    <rect x="330" y="140" width="240" height="52" rx="10" fill="#ff9900"/>
+    <text x="450" y="165" text-anchor="middle" font-size="15" font-weight="700" fill="#232f3e">Elastic Load Balancer</text>
+    <text x="450" y="183" text-anchor="middle" font-size="11" fill="#232f3e">reparte tráfico · reporta a CloudWatch</text>
+    <!-- flechas a EC2 -->
+    <line x1="380" y1="192" x2="165" y2="248" stroke="#5b6b7b" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="450" y1="192" x2="450" y2="248" stroke="#5b6b7b" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="520" y1="192" x2="735" y2="248" stroke="#5b6b7b" stroke-width="2" marker-end="url(#ar)"/>
+    <!-- AZs -->
+    <g font-size="12">
+      <rect x="60" y="252" width="210" height="76" rx="10" fill="#eef4ff" stroke="#3b82f6" stroke-dasharray="5 4"/>
+      <rect x="345" y="252" width="210" height="76" rx="10" fill="#eef4ff" stroke="#3b82f6" stroke-dasharray="5 4"/>
+      <rect x="630" y="252" width="210" height="76" rx="10" fill="#eef4ff" stroke="#3b82f6" stroke-dasharray="5 4"/>
+      <rect x="85" y="264" width="160" height="42" rx="7" fill="#232f3e"/><text x="165" y="290" text-anchor="middle" fill="#fff" font-weight="600">EC2 · app</text>
+      <rect x="370" y="264" width="160" height="42" rx="7" fill="#232f3e"/><text x="450" y="290" text-anchor="middle" fill="#fff" font-weight="600">EC2 · app</text>
+      <rect x="655" y="264" width="160" height="42" rx="7" fill="#232f3e"/><text x="735" y="290" text-anchor="middle" fill="#fff" font-weight="600">EC2 · app</text>
+      <text x="165" y="321" text-anchor="middle" fill="#3b82f6">Zona A</text>
+      <text x="450" y="321" text-anchor="middle" fill="#3b82f6">Zona B</text>
+      <text x="735" y="321" text-anchor="middle" fill="#3b82f6">Zona C</text>
+    </g>
+    <text x="450" y="348" text-anchor="middle" font-size="12" fill="#5b6b7b">Auto Scaling Group · min 1 → max N</text>
+    <!-- datos -->
+    <line x1="450" y1="356" x2="450" y2="380" stroke="#5b6b7b" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="300" y="384" width="300" height="40" rx="10" fill="#fff" stroke="#5b6b7b"/>
+    <text x="450" y="409" text-anchor="middle" font-size="13" fill="#232f3e" font-weight="600">RDS · S3 · DynamoDB</text>
+  </svg>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>Escalado automático</h2>
+  <p>Defines <strong>mínimo y máximo</strong> de instancias (ej. min 1, max 100) y un <strong>disparador</strong>. EB agrega instancias al superar el umbral y las retira al bajar.</p>
+  <div class="grid">
+    <div class="mini"><h4>Criterios comunes</h4><p>CPU sostenida, RAM, latencia (TargetResponseTime), peticiones por instancia, red.</p></div>
+    <div class="mini"><h4>Cómo decidir</h4><p>Identifica tu pico (ej. hora de comida), mide qué recurso se satura primero y úsalo como disparador.</p></div>
+    <div class="mini"><h4>Para APIs</h4><p>Latencia o RequestCount suelen predecir mejor que CPU la experiencia del usuario.</p></div>
+    <div class="mini"><h4>Costo</h4><p>El mínimo define tu gasto base 24/7; el máximo, tu techo de gasto en pico.</p></div>
+  </div>
+  <div class="callout blue">⚙️ En este lab: <code>.ebextensions/01_entorno.config</code> configura min 1 → max 4, escalando cuando CPU &gt; 70% y contrayendo cuando CPU &lt; 20%.</div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>Alta disponibilidad con zonas (AZ)</h2>
+  <p>Una región tiene varias <strong>zonas de disponibilidad</strong>: centros de datos independientes (energía, red). Conectando el ELB a 2+ zonas, si una falla el tráfico se redirige a las otras — <strong>failover automático</strong> sin intervención y sin que el usuario lo perciba.</p>
+  <div class="callout">🏛️ Producción: mínimo <strong>2 instancias en 2 AZ distintas</strong>. Una sola instancia = un solo punto de falla, sin importar qué tan buena sea.</div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>Despliegues sin interrupción</h2>
+  <p>Estrategias que ofrece EB, de más simple a más segura:</p>
+  <ol class="deploy">
+    <li><b>All at once</b> <span class="tag risk">downtime</span><br>Reemplaza todo a la vez. Solo para dev.</li>
+    <li><b>Rolling</b><br>Actualiza por lotes. Capacidad reducida durante el despliegue.</li>
+    <li><b>Rolling with additional batch</b><br>Agrega instancias extra para no perder capacidad.</li>
+    <li><b>Immutable</b> <span class="tag ok">seguro</span><br>Instancias nuevas en paralelo; si pasan health checks, reemplazan a las viejas.</li>
+    <li><b>Blue/Green (swap de DNS)</b> <span class="tag best">el de la clase</span><br>Creas un entorno nuevo (green), despliegas, pruebas y ejecutas <em>Swap Environment URLs</em>. EB intercambia los CNAME en milisegundos; el entorno viejo (blue) queda intacto para rollback inmediato.</li>
+  </ol>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>Observabilidad y salud</h2>
+  <p>El ELB y las instancias reportan métricas a <strong>CloudWatch</strong>: latencia, códigos HTTP, tráfico por horario. EB hace <strong>health checks</strong> contra una URL de tu app — en este proyecto, <code>GET /health</code>. Logs sin SSH: <code>eb logs</code>.</p>
+  <div class="health">
+    <span class="dot"><i style="background:var(--green)"></i> Verde · OK</span>
+    <span class="dot"><i style="background:var(--yellow)"></i> Amarillo · degradado</span>
+    <span class="dot"><i style="background:var(--red)"></i> Rojo · fallando</span>
+    <span class="dot"><i style="background:var(--gray)"></i> Gris · desconocido</span>
+  </div>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>Particularidades de Python en EB <span style="font-size:.8rem;color:var(--muted);font-weight:400">(relevante para este proyecto)</span></h2>
+  <p>Plataforma actual: <em>Python 3.x en Amazon Linux 2023</em>. Sirve la app con <strong>Gunicorn detrás de nginx</strong>, escuchando en el <strong>puerto 8000</strong>. Por convención busca <code>application.py</code> con un objeto WSGI llamado <code>application</code>.</p>
+  <div class="callout">⚠️ <strong>FastAPI es ASGI, no WSGI</strong> → se declara un <code>Procfile</code> con Uvicorn. Sin esto, EB fallaría al arrancar la app.</div>
+  <pre><code># Procfile del proyecto
+web: uvicorn application:app --host 0.0.0.0 --port 8000 --workers 2</code></pre>
+  <p><code>requirements.txt</code> en la raíz: EB lo instala automáticamente en cada instancia nueva.</p>
+</section>
+
+<section id="s-cfn">
+  <h2><span class="n">9</span>CloudFormation: la sala de máquinas</h2>
+  <p><code>eb create</code> no creó los recursos directamente: generó una plantilla de <strong>CloudFormation</strong> (~1.000 líneas de YAML) y la ejecutó como el stack <code>awseb-e-xxxx-stack</code>. CloudFormation es el servicio de <em>Infraestructura como Código</em> de AWS: describes recursos en una plantilla y él los crea, actualiza o revierte como una unidad. Niveles de abstracción:</p>
+  <pre><code>Consola web (ClickOps)    manual, no reproducible
+EB CLI / SAM CLI          alta abstracción: GENERAN CloudFormation por ti
+CDK / Terraform           IaC programático que genera CFN o equivalente
+CloudFormation puro       tú escribes la plantilla: control total, verboso</code></pre>
+  <p>Anatomía del stack real que generó este proyecto (consola → CloudFormation → <em>Template</em>):</p>
+  <table>
+    <tr><th>Recurso</th><th>Qué hace</th><th>Teoría</th></tr>
+    <tr><td>LoadBalancer (ALB)</td><td>La entrada única del tráfico, desplegado en 6 subredes (una por zona de la región).</td><td>§3, §5</td></tr>
+    <tr><td>Listener :80</td><td>La puerta HTTP del balanceador: reenvía todo al Target Group.</td><td>§3</td></tr>
+    <tr><td>Target Group</td><td>Registro de instancias sanas; health check contra <code>/health</code> cada 15 s (3 éxitos = sana, 5 fallos = fuera de servicio).</td><td>§7</td></tr>
+    <tr><td>2× Security Group</td><td>Firewalls encadenados: internet solo alcanza al ELB por el puerto 80, y la EC2 solo acepta tráfico <em>del ELB</em> (<code>SourceSecurityGroupId</code>). Nadie golpea la instancia directo.</td><td>defensa en profundidad</td></tr>
+    <tr><td>Auto Scaling Group</td><td><code>MinSize: 1 / MaxSize: 4</code> repartido en us-east-1a/b/c; registra automáticamente cada instancia nueva en el Target Group.</td><td>§4, §5</td></tr>
+    <tr><td>Launch Template</td><td>El molde de cada EC2 futura: AMI de Amazon Linux 2023, tipo de instancia, rol IAM y <code>UserData</code> — un script bash con reintentos exponenciales (<code>sleep_delay</code>) que descarga el bootstrap de la plataforma.</td><td>§8</td></tr>
+    <tr><td>2× Alarma CloudWatch</td><td>CPU media de 5 min &gt; 70% → política de escalado +1 instancia; &lt; 20% → −1.</td><td>§4</td></tr>
+    <tr><td>WaitCondition</td><td>Semáforo de arranque: la instancia debe señalar éxito en ≤ 15 min o CloudFormation <strong>revierte todo el stack</strong>. Por eso <code>eb create</code> "se queda esperando".</td><td>§6</td></tr>
+    <tr><td>cfn Init (metadata)</td><td>Receta de bootstrap dentro del ASG: baja tu ZIP de S3, crea el venv, instala <code>requirements.txt</code>, configura nginx y arranca el <code>Procfile</code>.</td><td>§8</td></tr>
+  </table>
+  <div class="callout">🧬 <strong>Tu configuración se volvió infraestructura:</strong> las 12 líneas de <code>.ebextensions/01_entorno.config</code> aparecen materializadas en 5 recursos del stack — el <code>HealthCheckPath: /health</code> del Target Group, el min/max del Auto Scaling Group y los umbrales 70%/20% de las dos alarmas. Eso es configuración declarativa.</div>
+  <p><strong>¿Cómo aplica <code>eb deploy</code> sin recrear nada?</strong> Cada instancia corre el agente <code>cfn-hup</code>, que vigila cambios en el stack. Al desplegar, EB solo cambia el parámetro <code>AppSource</code> (la URL de tu nuevo ZIP en S3); el agente lo detecta y ejecuta <code>CMD-AppDeploy</code> con sus hooks: <em>pre</em> (descarga y venv) → <em>enact</em> (cambio de app) → <em>post</em>. La infraestructura queda intacta; solo cambia el código.</p>
+  <p>Detalles del template que confirman la teoría de §8: el parámetro <code>WSGIPath</code> vale <code>application</code> (la convención de nombres), <code>ProxyServer</code> vale <code>nginx</code>, y <code>EnvironmentVariables</code> trae el <code>PYTHONPATH</code> apuntando al venv que EB crea por ti.</p>
+  <div class="callout blue">🛡️ <strong>Al compartir el template:</strong> el volcado real contiene tu Account ID, IDs de VPC/subredes y URLs prefirmadas con tokens temporales (<code>X-Amz-Security-Token</code>). Nunca lo subas crudo a un repositorio público.</div>
+</section>
+
+<section id="s-lab">
+  <h2><span class="n">10</span>Bitácora del despliegue real</h2>
+  <p>Síntomas observados al desplegar este proyecto por primera vez (julio 2026) y su lectura correcta:</p>
+  <table>
+    <tr><th>Lo que viste</th><th>Qué significaba</th></tr>
+    <tr><td>Typo en la CLI</td><td><code>get-caller-indentity</code> → la CLI sugiere el comando correcto. <code>aws sts get-caller-identity</code> es el "¿quién soy?" de AWS: úsalo siempre antes de crear recursos.</td></tr>
+    <tr><td>Health: Grey</td><td>Gris = desconocido: el entorno sigue inicializándose. "There are no instances" = el ASG aún no lanza la EC2. Normal durante ~5 min. Verlo en vivo: <code>eb events -f</code>.</td></tr>
+    <tr><td>eb open sin efecto</td><td><code>CNAME: UNKNOWN</code> — todavía no existe la URL pública que abrir.</td></tr>
+    <tr><td>Ctrl+C en eb create</td><td>No cancela nada: CloudFormation sigue trabajando del lado de AWS. Tu terminal solo era un espectador.</td></tr>
+    <tr><td>GET / → Not Found</td><td><code>{"detail":"Not Found"}</code> es el formato de error de <em>FastAPI</em>: quien respondió fue tu app → ¡el despliegue funciona! <code>/</code> no es uno de los 10 endpoints; usa <code>/health</code> o <code>/docs</code>.</td></tr>
+    <tr><td>Al terminar el lab</td><td><code>eb terminate cursos-api-dev</code> — el ALB cobra 24/7 aunque nadie use la API.</td></tr>
+  </table>
+</section>
+
+<section id="s9">
+  <h2><span class="n">11</span>Autoevaluación</h2>
+  <details><summary>¿Por qué no puedes desplegar en Beanstalk con SAM? ¿Qué despliega cada uno?</summary>
+    <div class="a">Son modelos de cómputo distintos: SAM genera CloudFormation para <strong>Lambda + API Gateway</strong> (serverless); EB orquesta <strong>EC2 + ELB + Auto Scaling</strong> (servidores). SAM no tiene tipo de recurso para entornos Beanstalk.</div>
+  </details>
+  <details><summary>Si tu API duplica tráfico a mediodía, ¿qué métrica de escalado eliges y por qué?</summary>
+    <div class="a"><strong>Latencia (TargetResponseTime) o RequestCount por instancia</strong>: reflejan la experiencia del usuario directamente. CPU puede seguir baja mientras la app ya está saturada en I/O.</div>
+  </details>
+  <details><summary>¿Qué ventaja da blue/green frente a rolling si el despliegue sale mal?</summary>
+    <div class="a"><strong>Rollback en milisegundos</strong>: el entorno viejo sigue vivo, basta re-intercambiar el CNAME. Con rolling, parte de la flota ya corre la versión mala y hay que redesplegar.</div>
+  </details>
+  <details><summary>¿Por qué la API de este proyecto perdería datos al escalar a 2 instancias?</summary>
+    <div class="a">Los datos viven <strong>en memoria del proceso</strong> (dicts de Python): cada instancia tendría su propia copia divergente y el ELB reparte peticiones entre ellas. Producción: <strong>RDS o DynamoDB</strong>, estado fuera de la instancia.</div>
+  </details>
+  <details><summary>¿Qué recursos crea EB que igual pagarías si los crearas a mano?</summary>
+    <div class="a"><strong>EC2, ELB, volúmenes EBS, S3</strong> (versiones) y datos de CloudWatch. EB en sí no cobra: el costo es idéntico a montar esa arquitectura manualmente.</div>
+  </details>
+  <details><summary>¿Para qué existe la WaitCondition en el stack que genera eb create?</summary>
+    <div class="a">Es el <strong>semáforo de arranque</strong>: el UserData de la instancia notifica al Handle cuando el bootstrap termina bien. Si la señal no llega en 15 minutos, CloudFormation <strong>revierte el stack completo</strong>. Por eso la CLI "se queda esperando" durante la creación.</div>
+  </details>
+  <details><summary>¿Cómo aplica eb deploy una versión nueva sin tocar la infraestructura?</summary>
+    <div class="a">EB solo cambia el parámetro <code>AppSource</code> (la URL del nuevo ZIP en S3). El agente <strong>cfn-hup</strong> de cada instancia detecta el cambio y ejecuta <code>CMD-AppDeploy</code> con hooks <em>pre → enact → post</em>. Nada de EC2/ELB se recrea.</div>
+  </details>
+</section>
+
+<footer>Lab <code>cursos-api</code> · FastAPI en Elastic Beanstalk · ver README.md para el despliegue paso a paso</footer>
+</div>
+</body>
+</html>

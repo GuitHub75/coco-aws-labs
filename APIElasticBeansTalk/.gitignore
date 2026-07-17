@@ -1,0 +1,15 @@
+# Elastic Beanstalk Files (generado por eb init)
+.elasticbeanstalk/*
+!.elasticbeanstalk/*.cfg.yml
+!.elasticbeanstalk/*.global.yml
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# SO / editor
+Thumbs.db
+desktop.ini
+.vscode/
